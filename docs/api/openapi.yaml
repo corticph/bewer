@@ -1,0 +1,693 @@
+openapi: 3.1.0
+info:
+  title: BeWER REST API
+  version: 0.1.0
+  description: >
+    REST API for BeWER (Beyond Word Error Rate): configurable ASR metric
+    computation and string alignment over reference/hypothesis pairs.
+
+    Layering: `config` names a registered BewerConfig preset (the namespace that
+    maps pipeline stage names to implementations, and that owns vocabularies);
+    `pipeline` selects stage names within that config; `normalized` is a boolean
+    that toggles whether the normalization stage's output is used for comparison
+    (when false, the normalization stage is bypassed for the distance computation).
+
+    Pipeline resolution order for each metric: request override -> the metric
+    type's registered default (per -> with_punctuation; ktr/ktp/ktf/kter/ktfpr/
+    ktcer/rktr -> key_term; orthographically_complex_term_* ->
+    orthographically_complex_term + cased; all others -> default). The server
+    passes the override through to the metric registry, which fills the rest.
+servers:
+  - url: /v1
+
+paths:
+  /metrics:
+    get:
+      operationId: listMetricTypes
+      summary: Catalog of registered metric types with parameters and defaults
+      responses:
+        "200":
+          description: Metric catalog
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/MetricTypeCatalogEntry" }
+    post:
+      operationId: computeMetrics
+      summary: Compute configured metrics over reference/hypothesis pairs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MetricsRequest" }
+      responses:
+        "200":
+          description: Aggregated (and optionally per-pair) metric results
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricsResponse" }
+        "400":
+          description: Validation error (unknown metric/vocabulary/pipeline name, duplicate metric name, invalid parameters)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /alignment:
+    post:
+      operationId: computeAlignment
+      summary: Compute a string alignment for reference/hypothesis pairs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AlignmentRequest" }
+      responses:
+        "200":
+          description: Per-pair alignment operations and counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlignmentResponse" }
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /configs:
+    get:
+      operationId: listConfigs
+      summary: Registered config presets (pipeline and vocabulary bundles)
+      description: >
+        Each preset describes its actual stage implementations, including
+        language-specific overrides: "da" preserves aeoeaa (ae oe aa) during
+        transliteration, "de" preserves aeoouess (ae oe ue ss), "fr" preserves
+        French accents and also redefines the "default" tokenizer to split on
+        apostrophes; "en" is identical to "base". Config choice changes results.
+      responses:
+        "200":
+          description: Config presets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name: { type: string, examples: ["base", "en", "da", "de", "fr"] }
+                    standardizers: { type: array, items: { type: string } }
+                    tokenizers: { type: array, items: { type: string } }
+                    normalizers: { type: array, items: { type: string } }
+                    vocabularies: { type: array, items: { type: string } }
+
+  /vocabularies:
+    get:
+      operationId: listBuiltinVocabularies
+      summary: Built-in vocabulary names usable without defining them in a request
+      responses:
+        "200":
+          description: Built-in vocabularies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name: { type: string, examples: ["orthographically_complex_terms"] }
+                    source: { type: string, enum: ["extractor"], description: "Auto-extracted from reference texts at dataset construction" }
+
+components:
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [unknown_metric, unknown_vocabulary, unknown_pipeline, unknown_alignment, duplicate_metric_name, invalid_parameter, empty_dataset]
+          description: >
+            invalid_parameter covers: missing required params, params not in the
+            metric's schema, ktfpr with partial_credit=false, min_run_length < 1,
+            confidence level outside (0,1).
+        message: { type: string }
+        details:
+          type: object
+          additionalProperties: true
+
+    Pair:
+      type: object
+      required: [reference, hypothesis]
+      properties:
+        id:
+          type: [string, "null"]
+          description: Client-assigned identifier, echoed in the response. Must be unique within a request.
+        reference: { type: string }
+        hypothesis: { type: string }
+
+    VocabularyDefinition:
+      type: object
+      description: A request-scoped key-term vocabulary.
+      properties:
+        terms:
+          type: array
+          items: { type: string }
+          description: Multi-word terms allowed. Matched greedily (Aho-Corasick) after the pipeline applied to the metric.
+        extractor:
+          type: string
+          enum: [orthographically_complex]
+          description: Built-in extractor that auto-extracts terms from the reference texts (acronyms, alphanumerics, hyphen compounds).
+      anyOf:
+        - required: [terms]
+        - required: [extractor]
+
+    PipelineOverride:
+      type: object
+      description: >
+        Partial pipeline selection. Absent fields fall back to the metric type's
+        registered default (per -> with_punctuation; ktr/ktp/ktf/kter/ktfpr/
+        ktcer/rktr -> key_term; orthographically_complex_term_* ->
+        orthographically_complex_term + cased; everything else -> default), NOT
+        to a blanket "default". Names must exist in the request's config.
+        Overriding tokenization away from a keyterm metric's pinned default
+        changes key-term matching semantics.
+      properties:
+        standardization: { type: string }
+        tokenization: { type: string }
+        normalization: { type: string }
+
+    AlignmentSelector:
+      type: string
+      enum: [levenshtein, error_align]
+      default: levenshtein
+      description: >
+        levenshtein: token-level alignment via rapidfuzz. error_align:
+        partial-word alignment via the error-align package (ops may cover
+        fractions of words, flagged by the *_partial booleans; hyp_token_idx
+        is null for its ops).
+
+    ConfidenceIntervalRequest:
+      type: object
+      description: Bootstrap confidence interval for the metric's main aggregate value.
+      properties:
+        level: { type: number, exclusiveMinimum: 0, exclusiveMaximum: 1, default: 0.95 }
+        n_resamples: { type: integer, minimum: 1, default: 1000 }
+        seed:
+          type: [integer, "null"]
+          default: null
+          description: Set for reproducible intervals.
+
+    MetricSpec:
+      description: >
+        One metric to compute. `type` selects a registered metric; type-specific
+        parameters are constrained by one of the *Spec schemas. `name` defaults to
+        "<type>" joined with ":" and the resolved values of type-specific
+        parameters (required parameters always; optional parameters only when
+        non-default; the keyterms composite appends ":relaxed" when
+        cer_threshold > 0). Must be unique across the request's metrics array.
+      oneOf:
+        - $ref: "#/components/schemas/WerSpec"
+        - $ref: "#/components/schemas/CerSpec"
+        - $ref: "#/components/schemas/PerSpec"
+        - $ref: "#/components/schemas/InsertionRateSpec"
+        - $ref: "#/components/schemas/ExampleInsertionRateSpec"
+        - $ref: "#/components/schemas/BuwSpec"
+        - $ref: "#/components/schemas/KeytermsSpec"
+        - $ref: "#/components/schemas/KtFamilySpec"
+        - $ref: "#/components/schemas/RktrSpec"
+        - $ref: "#/components/schemas/KtfprSpec"
+        - $ref: "#/components/schemas/KtcerSpec"
+        - $ref: "#/components/schemas/OrthoTermSpec"
+        - $ref: "#/components/schemas/LevenshteinSpec"
+        - $ref: "#/components/schemas/ErrorAlignSpec"
+        - $ref: "#/components/schemas/SummarySpec"
+
+    MetricSpecBase:
+      type: object
+      properties:
+        type: { type: string }
+        name: { type: string }
+        alignment: { $ref: "#/components/schemas/AlignmentSelector" }
+        confidence_interval: { $ref: "#/components/schemas/ConfidenceIntervalRequest" }
+        pipeline: { $ref: "#/components/schemas/PipelineOverride" }
+
+    WerSpec:
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: wer }
+        normalized:
+          type: boolean
+          default: true
+          description: true = distance over normalized tokens; false = over standardized tokens only (normalization stage bypassed).
+      required: [type]
+
+    CerSpec:
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: cer }
+        normalized: { type: boolean, default: true }
+      required: [type]
+
+    PerSpec:
+      description: Punctuation error rate. Registered default pipeline uses the "with_punctuation" tokenizer.
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: per }
+        normalized: { type: boolean, default: true }
+        punct_chars:
+          type: array
+          items: { type: string }
+          default: [".", ",", "!", "?", ";", ":", "/", "(", ")", "-", '"', "\u201c", "\u201d", "\u201e", "\u00ab", "\u00bb", "<", ">", "\u00a1", "\u00bf"]
+          description: Punctuation characters recognized by the punctuation error rate.
+      required: [type]
+
+    InsertionRateSpec:
+      description: Insertion rate aggregated over pairs (insertions / reference tokens).
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: insertion_rate }
+        min_run_length:
+          type: integer
+          minimum: 1
+          default: 1
+          description: Only count contiguous insertion runs of at least this length. >= 2 isolates burst hallucinations.
+        normalized: { type: boolean, default: true }
+      required: [type]
+
+    ExampleInsertionRateSpec:
+      description: Fraction of pairs containing at least one qualifying insertion run.
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: example_insertion_rate }
+        min_run_length: { type: integer, minimum: 1, default: 1 }
+        normalized: { type: boolean, default: true }
+      required: [type]
+
+    BuwSpec:
+      description: WER restricted to vocabulary ("b_wer") or out-of-vocabulary ("u_wer") tokens (Le et al. 2021 protocol).
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { enum: [b_wer, u_wer] }
+        vocabulary: { type: string }
+        normalized: { type: boolean, default: true }
+      required: [type, vocabulary]
+
+    KeytermsSpec:
+      description: >
+        Composite sugar: computes key-term recall (ktr), precision (ktp) and
+        F-score (ktf, beta=1) over one vocabulary in a single result object.
+        cer_threshold > 0 switches matching to relaxed CER-based matching
+        (rktr semantics); recall.num_matches then holds relaxed matches.
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: keyterms }
+        vocabulary: { type: string }
+        cer_threshold:
+          type: number
+          minimum: 0
+          default: 0.0
+          description: 0 = exact token matching. > 0 = terms match within this character error rate.
+      required: [type, vocabulary]
+
+    KtFamilySpec:
+      description: Individual key-term metrics with their exact registry parameters. Registered default pipeline uses the "key_term" tokenizer.
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { enum: [ktr, ktp, ktf, kter] }
+        vocabulary: { type: string }
+        normalized: { type: boolean, default: true }
+        allow_subset_matches:
+          type: boolean
+          default: false
+          description: Allow a key term to match a subset span of a longer token.
+        partial_credit:
+          type: boolean
+          default: false
+          description: Credit partially correct term matches.
+        beta: { type: number, default: 1.0, description: F-score beta (ktf only). }
+      required: [type, vocabulary]
+
+    RktrSpec:
+      description: Relaxed key-term recall - term matches within a character error rate threshold. Registered default pipeline uses the "key_term" tokenizer.
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: rktr }
+        vocabulary: { type: string }
+        normalized: { type: boolean, default: true }
+        allow_subset_matches: { type: boolean, default: false }
+        threshold: { type: number, default: 0.0, description: CER threshold; 0 = exact. }
+      required: [type, vocabulary]
+
+    KtfprSpec:
+      description: >
+        Key-term false-positive rate. Only defined for the partial-credit view:
+        partial_credit MUST be true (the metric's validate() rejects false, so a
+        request with partial_credit=false returns 400 invalid_parameter).
+        Registered default pipeline uses the "key_term" tokenizer.
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: ktfpr }
+        vocabulary: { type: string }
+        normalized: { type: boolean, default: true }
+        allow_subset_matches: { type: boolean, default: false }
+        partial_credit:
+          type: boolean
+          default: true
+          enum: [true]
+      required: [type, vocabulary]
+
+    KtcerSpec:
+      description: Mean character error rate over the matched key terms. Registered default pipeline uses the "key_term" tokenizer.
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: ktcer }
+        vocabulary: { type: string }
+        normalized: { type: boolean, default: true }
+        allow_subset_matches: { type: boolean, default: false }
+      required: [type, vocabulary]
+
+    OrthoTermSpec:
+      description: >
+        Orthographically-complex term metrics (ktr/ktp/ktf with the
+        orthographically_complex_term tokenizer, cased normalizer, and the
+        auto-extracted vocabulary). vocabulary defaults to
+        "orthographically_complex_terms".
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { enum: [orthographically_complex_term_recall, orthographically_complex_term_precision, orthographically_complex_term_fscore] }
+        vocabulary: { type: string, default: orthographically_complex_terms }
+        normalized: { type: boolean, default: true }
+        allow_subset_matches: { type: boolean, default: false }
+        partial_credit: { type: boolean, default: false }
+        beta: { type: number, default: 1.0, description: fscore only. }
+      required: [type]
+
+    LevenshteinSpec:
+      description: >
+        Token-level Levenshtein alignment itself. No aggregate main value;
+        per-pair results carry the alignment ops and counts.
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: levenshtein }
+        normalized: { type: boolean, default: true }
+      required: [type]
+
+    ErrorAlignSpec:
+      description: Partial-word alignment via the error-align backend. Per-pair results only.
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: error_align }
+        normalized: { type: boolean, default: true }
+      required: [type]
+
+    SummarySpec:
+      description: Corpus counts (no main value).
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        type: { const: summary }
+      required: [type]
+
+    ResolvedMetric:
+      description: The fully resolved metric configuration - request shape with every default applied. Echoed in responses.
+      allOf:
+        - $ref: "#/components/schemas/MetricSpecBase"
+      properties:
+        name: { type: string }
+        normalized: { type: boolean }
+        # plus the type-specific parameters, resolved
+
+    Op:
+      type: object
+      description: One alignment operation (as serialized by Op.to_dict()).
+      required: [type]
+      properties:
+        type: { type: string, enum: [MATCH, INSERT, DELETE, SUBSTITUTE] }
+        ref:
+          type: [string, "null"]
+          description: Reference token (or fragment, for error_align). Null for INSERT.
+        hyp:
+          type: [string, "null"]
+          description: Hypothesis token (or fragment). Null for DELETE.
+        ref_token_idx: { type: [integer, "null"], description: Token index in the reference; null when the op consumes no reference token. }
+        hyp_token_idx: { type: [integer, "null"], description: Token index in the hypothesis; null when the op consumes no hypothesis token (always null for error_align). }
+        ref_span:
+          type: [array, "null"]
+          items: { type: integer }
+          minItems: 2
+          maxItems: 2
+          description: "[start, stop) character span into the standardized reference."
+        hyp_span:
+          type: [array, "null"]
+          items: { type: integer }
+          minItems: 2
+          maxItems: 2
+          description: "[start, stop) character span into the standardized hypothesis."
+        hyp_left_partial: { type: boolean, description: Hypothesis fragment cropped on the left. }
+        hyp_right_partial: { type: boolean }
+        ref_left_partial: { type: boolean }
+        ref_right_partial: { type: boolean }
+
+    AlignmentResult:
+      type: object
+      description: A full alignment for one pair.
+      required: [alignment, pipeline, ops, num_matches, num_substitutions, num_insertions, num_deletions, num_edits]
+      properties:
+        alignment: { $ref: "#/components/schemas/AlignmentSelector" }
+        pipeline:
+          type: object
+          description: The resolved (standardization, tokenization, normalization) pipeline used.
+          properties:
+            standardization: { type: string }
+            tokenization: { type: string }
+            normalization: { type: string }
+        ops:
+          type: array
+          items: { $ref: "#/components/schemas/Op" }
+        num_matches: { type: integer }
+        num_substitutions: { type: integer }
+        num_insertions: { type: integer }
+        num_deletions: { type: integer }
+        num_edits: { type: integer }
+
+    ConfidenceInterval:
+      type: object
+      required: [low, high, point, level, method, n_resamples, seed]
+      properties:
+        low: { type: number }
+        high: { type: number }
+        point: { type: number }
+        level: { type: number }
+        method: { const: bootstrap }
+        n_resamples: { type: integer }
+        seed: { type: [integer, "null"] }
+
+    MetricResult:
+      description: >
+        Result for one metric: resolved configuration plus computed values. Shape is
+        identical at the aggregate level and per pair (aggregate sums the counts and
+        recomputes rates from summed counts). The keyterms composite instead carries
+        nested recall/precision/f1 objects (KeytermsResult).
+      oneOf:
+        - $ref: "#/components/schemas/SimpleMetricResult"
+        - $ref: "#/components/schemas/KeytermsResult"
+
+    SimpleMetricResult:
+      allOf:
+        - $ref: "#/components/schemas/ResolvedMetric"
+      type: object
+      properties:
+        value:
+          type: [number, "null"]
+          description: >
+            The metric's main value, or null for metrics without one
+            (levenshtein, error_align, summary).
+        values:
+          type: object
+          additionalProperties: true
+          description: >
+            All auxiliary named values with their registry-defined names, e.g.
+            wer: {"num_edits": 4, "ref_length": 11}; summary: {"num_examples",
+            "num_ref_words", "num_ref_chars", "num_hyp_words", "num_hyp_chars"}.
+        confidence_interval:
+          allOf:
+            - $ref: "#/components/schemas/ConfidenceInterval"
+          description: Present only in aggregate results and only when requested on the metric spec.
+
+    KeytermsResult:
+      allOf:
+        - $ref: "#/components/schemas/ResolvedMetric"
+      type: object
+      required: [recall, precision, f1]
+      properties:
+        recall:
+          type: object
+          required: [value, num_matches, num_ref_terms]
+          properties:
+            value: { type: number }
+            num_matches: { type: integer, description: Matched reference key-term occurrences. Relaxed matches when the metric's cer_threshold > 0. }
+            num_ref_terms: { type: integer, description: Key-term occurrences found in the reference. }
+        precision:
+          type: object
+          required: [value, num_matches, num_false_positives]
+          properties:
+            value: { type: number }
+            num_matches: { type: integer }
+            num_false_positives: { type: integer, description: Hypothesis key-term occurrences with no reference counterpart. }
+        f1:
+          type: object
+          required: [value]
+          properties:
+            value: { type: number }
+
+    MetricsRequest:
+      type: object
+      required: [pairs, metrics]
+      properties:
+        config:
+          type: string
+          default: base
+          description: Registered config preset ("base", "en", "da", "de", "fr"). Resolves pipeline stage names and owns vocabularies.
+        pairs:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/Pair" }
+        metrics:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/MetricSpec" }
+        vocabularies:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/VocabularyDefinition" }
+          description: Request-scoped vocabularies, referenced by name from metrics. Built-in vocabularies (GET /vocabularies) need no definition.
+        return_pairs:
+          type: boolean
+          default: false
+          description: Include per-pair metric results. Large; opt-in.
+        return_alignments:
+          type: boolean
+          default: false
+          description: >
+            Include per-pair alignments (pairs[i].alignments). One alignment per
+            distinct (alignment, pipeline) combination used by the requested
+            metrics; keyed by alignment name, suffixed
+            "@<standardization>:<tokenization>:<normalization>" on collision.
+            Large; opt-in.
+
+    MetricsResponse:
+      type: object
+      required: [config, metrics, aggregate]
+      properties:
+        config: { type: string, description: The config preset used. }
+        metrics:
+          type: array
+          description: Fully resolved metric configurations, in request order.
+          items: { $ref: "#/components/schemas/ResolvedMetric" }
+        aggregate:
+          type: array
+          description: One aggregate result per requested metric, in request order.
+          items: { $ref: "#/components/schemas/MetricResult" }
+        pairs:
+          type: array
+          description: Present only when return_pairs is true.
+          items:
+            type: object
+            required: [id, metrics]
+            properties:
+              id: { type: [string, "null"] }
+              metrics:
+                type: array
+                items: { $ref: "#/components/schemas/MetricResult" }
+              alignments:
+                type: object
+                additionalProperties: { $ref: "#/components/schemas/AlignmentResult" }
+                description: Present only when return_alignments is true. Keyed by alignment name (see return_alignments).
+
+    AlignmentRequest:
+      type: object
+      required: [pairs, alignment]
+      properties:
+        config: { type: string, default: base, description: Registered config preset; resolves the pipeline stage names below. }
+        alignment: { $ref: "#/components/schemas/AlignmentSelector" }
+        pairs:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/Pair" }
+        pipeline: { $ref: "#/components/schemas/PipelineOverride" }
+        return_ops:
+          type: boolean
+          default: true
+          description: false = counts only (smaller response).
+
+    AlignmentResponse:
+      type: object
+      required: [config, alignment, pipeline, pairs]
+      properties:
+        config: { type: string }
+        alignment: { $ref: "#/components/schemas/AlignmentSelector" }
+        pipeline:
+          type: object
+          properties:
+            standardization: { type: string }
+            tokenization: { type: string }
+            normalization: { type: string }
+        pairs:
+          type: array
+          items:
+            type: object
+            required: [id, num_matches, num_substitutions, num_insertions, num_deletions, num_edits]
+            properties:
+              id: { type: [string, "null"] }
+              ops:
+                type: array
+                items: { $ref: "#/components/schemas/Op" }
+                description: Omitted when return_ops is false.
+              num_matches: { type: integer }
+              num_substitutions: { type: integer }
+              num_insertions: { type: integer }
+              num_deletions: { type: integer }
+              num_edits: { type: integer }
+
+    MetricTypeCatalogEntry:
+      type: object
+      required: [type, long_name, description, params, main_value, other_values, default_pipeline]
+      properties:
+        type: { type: string }
+        long_name: { type: string }
+        description: { type: string }
+        params:
+          type: array
+          items:
+            type: object
+            required: [name, required]
+            properties:
+              name: { type: string }
+              required: { type: boolean }
+              default: {}
+        main_value:
+          type: [string, "null"]
+          description: Attribute name of the metric's main value, or null.
+        other_values:
+          type: array
+          items: { type: string }
+        default_pipeline:
+          type: object
+          description: The pipeline the metric is registered with (applied when the request omits the field).
+          properties:
+            standardization: { type: string }
+            tokenization: { type: string }
+            normalization: { type: string }

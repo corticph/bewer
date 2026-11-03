@@ -1,0 +1,22 @@
+// Example response: POST /v1/alignment with "alignment": "levenshtein"
+// 7 ops; counts 3 matches / 2 substitutions / 1 insertion / 1 deletion / 4 edits.
+{
+  "config": "base",
+  "alignment": "levenshtein",
+  "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
+  "pairs": [
+    {
+      "id": "D3",
+      "num_matches": 3, "num_substitutions": 2, "num_insertions": 1, "num_deletions": 1, "num_edits": 4,
+      "ops": [
+        { "type": "SUBSTITUTE","ref": "it",    "hyp": "its",   "ref_token_idx": 0,    "hyp_token_idx": 0, "ref_span": [0, 2],   "hyp_span": [0, 3],   "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+        { "type": "DELETE",    "ref": "is",    "hyp": null,     "ref_token_idx": 1,    "hyp_token_idx": null, "ref_span": [3, 5],  "hyp_span": null,      "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+        { "type": "MATCH",     "ref": "a",     "hyp": "a",      "ref_token_idx": 2,    "hyp_token_idx": 1, "ref_span": [6, 7],   "hyp_span": [4, 5],   "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+        { "type": "MATCH",     "ref": "dry",   "hyp": "dry",    "ref_token_idx": 3,    "hyp_token_idx": 2, "ref_span": [8, 11],  "hyp_span": [6, 9],   "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+        { "type": "MATCH",     "ref": "cough", "hyp": "cough",  "ref_token_idx": 4,    "hyp_token_idx": 3, "ref_span": [12, 17], "hyp_span": [10, 15], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+        { "type": "INSERT",    "ref": null,    "hyp": "to",     "ref_token_idx": null, "hyp_token_idx": 4, "ref_span": null,     "hyp_span": [16, 18], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+        { "type": "SUBSTITUTE","ref": "today", "hyp": "day",    "ref_token_idx": 5,    "hyp_token_idx": 5, "ref_span": [18, 23], "hyp_span": [19, 22], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false }
+      ]
+    }
+  ]
+}

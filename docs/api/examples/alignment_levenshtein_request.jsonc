@@ -1,0 +1,11 @@
+// Example: POST /v1/alignment (levenshtein)
+// Pipeline omitted -> registered default (default/default/default) under config "base".
+{
+  "config": "base",
+  "alignment": "levenshtein",
+  "pairs": [
+    { "id": "D3", "reference": "it is a dry cough today", "hypothesis": "its a dry cough to day" }
+  ]
+  // "pipeline": { "tokenization": "with_punctuation" },  // optional partial override
+  // "return_ops": true                                    // default true
+}
