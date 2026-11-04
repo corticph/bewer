@@ -140,5 +140,169 @@
         }
       }
     ]
-  }
+  },
+  "per_example": [ // present because return_metrics_per_example=true; one row per (example, metric)
+    {
+      "example_id": "D3",
+      "metric_id": "wer",
+      "value": 0.2857142857142857,
+      "values": { "num_edits": 2, "ref_length": 7 },
+      "alignments": { // present because return_alignments=true
+        "levenshtein": {
+          "algorithm": "levenshtein",
+          "standardization": "default", "tokenization": "default", "normalization": "default",
+          "num_matches": 6, "num_substitutions": 1, "num_insertions": 1, "num_deletions": 0, "num_edits": 2,
+          "ops": [
+            { "type": "MATCH", "ref": "the", "hyp": "the", "ref_token_idx": 0, "hyp_token_idx": 0, "ref_span": [0, 3], "hyp_span": [0, 3], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "patient", "hyp": "patient", "ref_token_idx": 1, "hyp_token_idx": 1, "ref_span": [4, 11], "hyp_span": [4, 11], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "has", "hyp": "has", "ref_token_idx": 2, "hyp_token_idx": 2, "ref_span": [12, 15], "hyp_span": [12, 15], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "a", "hyp": "a", "ref_token_idx": 3, "hyp_token_idx": 3, "ref_span": [16, 17], "hyp_span": [16, 17], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "dry", "hyp": "dry", "ref_token_idx": 4, "hyp_token_idx": 4, "ref_span": [18, 21], "hyp_span": [18, 21], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "cough", "hyp": "cough", "ref_token_idx": 5, "hyp_token_idx": 5, "ref_span": [22, 27], "hyp_span": [22, 27], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "INSERT", "ref": null, "hyp": "to", "ref_token_idx": null, "hyp_token_idx": 6, "ref_span": null, "hyp_span": [28, 30], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "SUBSTITUTE", "ref": "today", "hyp": "day", "ref_token_idx": 6, "hyp_token_idx": 7, "ref_span": [28, 33], "hyp_span": [31, 34], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false }
+          ]
+        }
+      }
+    },
+    {
+      "example_id": "D3",
+      "metric_id": "cer",
+      "value": 0.030303030303030304,
+      "values": { "num_edits": 1, "ref_length": 33 },
+      "alignments": { // present because return_alignments=true
+        "levenshtein": {
+          "algorithm": "levenshtein",
+          "standardization": "default", "tokenization": "default", "normalization": "default",
+          "num_matches": 6, "num_substitutions": 1, "num_insertions": 1, "num_deletions": 0, "num_edits": 2,
+          "ops": [
+            { "type": "MATCH", "ref": "the", "hyp": "the", "ref_token_idx": 0, "hyp_token_idx": 0, "ref_span": [0, 3], "hyp_span": [0, 3], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "patient", "hyp": "patient", "ref_token_idx": 1, "hyp_token_idx": 1, "ref_span": [4, 11], "hyp_span": [4, 11], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "has", "hyp": "has", "ref_token_idx": 2, "hyp_token_idx": 2, "ref_span": [12, 15], "hyp_span": [12, 15], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "a", "hyp": "a", "ref_token_idx": 3, "hyp_token_idx": 3, "ref_span": [16, 17], "hyp_span": [16, 17], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "dry", "hyp": "dry", "ref_token_idx": 4, "hyp_token_idx": 4, "ref_span": [18, 21], "hyp_span": [18, 21], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "cough", "hyp": "cough", "ref_token_idx": 5, "hyp_token_idx": 5, "ref_span": [22, 27], "hyp_span": [22, 27], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "INSERT", "ref": null, "hyp": "to", "ref_token_idx": null, "hyp_token_idx": 6, "ref_span": null, "hyp_span": [28, 30], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "SUBSTITUTE", "ref": "today", "hyp": "day", "ref_token_idx": 6, "hyp_token_idx": 7, "ref_span": [28, 33], "hyp_span": [31, 34], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false }
+          ]
+        }
+      }
+    },
+    {
+      "example_id": "D3",
+      "metric_id": "keyterm_recall:drugs",
+      "value": 0.0,
+      "values": { "num_matches": 0, "num_ref_terms": 0 }
+    },
+    {
+      "example_id": "D3",
+      "metric_id": "keyterm_precision:drugs",
+      "value": 0.0,
+      "values": { "num_matches": 0, "num_false_positives": 0 }
+    },
+    {
+      "example_id": "D3",
+      "metric_id": "keyterm_fscore:drugs",
+      "value": 0.0,
+      "values": {}
+    },
+    {
+      "example_id": "D3",
+      "metric_id": "insertion_rate",
+      "value": 0.14285714285714285,
+      "values": { "num_insertions": 1, "ref_length": 7 },
+      "alignments": { // present because return_alignments=true
+        "levenshtein": {
+          "algorithm": "levenshtein",
+          "standardization": "default", "tokenization": "default", "normalization": "default",
+          "num_matches": 6, "num_substitutions": 1, "num_insertions": 1, "num_deletions": 0, "num_edits": 2,
+          "ops": [
+            { "type": "MATCH", "ref": "the", "hyp": "the", "ref_token_idx": 0, "hyp_token_idx": 0, "ref_span": [0, 3], "hyp_span": [0, 3], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "patient", "hyp": "patient", "ref_token_idx": 1, "hyp_token_idx": 1, "ref_span": [4, 11], "hyp_span": [4, 11], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "has", "hyp": "has", "ref_token_idx": 2, "hyp_token_idx": 2, "ref_span": [12, 15], "hyp_span": [12, 15], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "a", "hyp": "a", "ref_token_idx": 3, "hyp_token_idx": 3, "ref_span": [16, 17], "hyp_span": [16, 17], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "dry", "hyp": "dry", "ref_token_idx": 4, "hyp_token_idx": 4, "ref_span": [18, 21], "hyp_span": [18, 21], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "cough", "hyp": "cough", "ref_token_idx": 5, "hyp_token_idx": 5, "ref_span": [22, 27], "hyp_span": [22, 27], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "INSERT", "ref": null, "hyp": "to", "ref_token_idx": null, "hyp_token_idx": 6, "ref_span": null, "hyp_span": [28, 30], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "SUBSTITUTE", "ref": "today", "hyp": "day", "ref_token_idx": 6, "hyp_token_idx": 7, "ref_span": [28, 33], "hyp_span": [31, 34], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false }
+          ]
+        }
+      }
+    },
+    {
+      "example_id": "D4",
+      "metric_id": "wer",
+      "value": 0.5,
+      "values": { "num_edits": 2, "ref_length": 4 },
+      "alignments": { // present because return_alignments=true
+        "levenshtein": {
+          "algorithm": "levenshtein",
+          "standardization": "default", "tokenization": "default", "normalization": "default",
+          "num_matches": 2, "num_substitutions": 1, "num_insertions": 0, "num_deletions": 1, "num_edits": 2,
+          "ops": [
+            { "type": "MATCH", "ref": "prescribe", "hyp": "prescribe", "ref_token_idx": 0, "hyp_token_idx": 0, "ref_span": [0, 9], "hyp_span": [0, 9], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "aspirin", "hyp": "aspirin", "ref_token_idx": 1, "hyp_token_idx": 1, "ref_span": [10, 17], "hyp_span": [10, 17], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "SUBSTITUTE", "ref": "500", "hyp": "500mg", "ref_token_idx": 2, "hyp_token_idx": 2, "ref_span": [18, 21], "hyp_span": [18, 23], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "DELETE", "ref": "mg", "hyp": null, "ref_token_idx": 3, "hyp_token_idx": null, "ref_span": [22, 24], "hyp_span": null, "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false }
+          ]
+        }
+      }
+    },
+    {
+      "example_id": "D4",
+      "metric_id": "cer",
+      "value": 0.041666666666666664,
+      "values": { "num_edits": 1, "ref_length": 24 },
+      "alignments": { // present because return_alignments=true
+        "levenshtein": {
+          "algorithm": "levenshtein",
+          "standardization": "default", "tokenization": "default", "normalization": "default",
+          "num_matches": 2, "num_substitutions": 1, "num_insertions": 0, "num_deletions": 1, "num_edits": 2,
+          "ops": [
+            { "type": "MATCH", "ref": "prescribe", "hyp": "prescribe", "ref_token_idx": 0, "hyp_token_idx": 0, "ref_span": [0, 9], "hyp_span": [0, 9], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "aspirin", "hyp": "aspirin", "ref_token_idx": 1, "hyp_token_idx": 1, "ref_span": [10, 17], "hyp_span": [10, 17], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "SUBSTITUTE", "ref": "500", "hyp": "500mg", "ref_token_idx": 2, "hyp_token_idx": 2, "ref_span": [18, 21], "hyp_span": [18, 23], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "DELETE", "ref": "mg", "hyp": null, "ref_token_idx": 3, "hyp_token_idx": null, "ref_span": [22, 24], "hyp_span": null, "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false }
+          ]
+        }
+      }
+    },
+    {
+      "example_id": "D4",
+      "metric_id": "keyterm_recall:drugs",
+      "value": 1.0,
+      "values": { "num_matches": 1, "num_ref_terms": 1 }
+    },
+    {
+      "example_id": "D4",
+      "metric_id": "keyterm_precision:drugs",
+      "value": 1.0,
+      "values": { "num_matches": 1, "num_false_positives": 0 }
+    },
+    {
+      "example_id": "D4",
+      "metric_id": "keyterm_fscore:drugs",
+      "value": 1.0,
+      "values": {}
+    },
+    {
+      "example_id": "D4",
+      "metric_id": "insertion_rate",
+      "value": 0.0,
+      "values": { "num_insertions": 0, "ref_length": 4 },
+      "alignments": { // present because return_alignments=true
+        "levenshtein": {
+          "algorithm": "levenshtein",
+          "standardization": "default", "tokenization": "default", "normalization": "default",
+          "num_matches": 2, "num_substitutions": 1, "num_insertions": 0, "num_deletions": 1, "num_edits": 2,
+          "ops": [
+            { "type": "MATCH", "ref": "prescribe", "hyp": "prescribe", "ref_token_idx": 0, "hyp_token_idx": 0, "ref_span": [0, 9], "hyp_span": [0, 9], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "MATCH", "ref": "aspirin", "hyp": "aspirin", "ref_token_idx": 1, "hyp_token_idx": 1, "ref_span": [10, 17], "hyp_span": [10, 17], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "SUBSTITUTE", "ref": "500", "hyp": "500mg", "ref_token_idx": 2, "hyp_token_idx": 2, "ref_span": [18, 21], "hyp_span": [18, 23], "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
+            { "type": "DELETE", "ref": "mg", "hyp": null, "ref_token_idx": 3, "hyp_token_idx": null, "ref_span": [22, 24], "hyp_span": null, "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false }
+          ]
+        }
+      }
+    }
+  ]
 }
