@@ -1,4 +1,5 @@
-// Example response: POST /v1/alignment with "alignment": "error_align" (same pair as
+// Example response for the future /alignment endpoint (currently not in the spec):
+// POST /v1/alignment with "alignment": "error_align" (same pair as
 // alignment_levenshtein_request.jsonc). Partial-word ops: 6 ops; counts
 // 3 matches / 3 substitutions / 0 insertions / 0 deletions / 3 edits.
 // hyp_token_idx is null throughout; crop flags mark word fragments.

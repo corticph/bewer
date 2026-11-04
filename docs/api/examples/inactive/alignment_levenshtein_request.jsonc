@@ -1,5 +1,5 @@
-// Example: POST /v1/alignment (levenshtein)
-// Pipeline omitted -> registered default (default/default/default) under config "base".
+// Example for the future /alignment endpoint (currently not in the spec).
+// POST /v1/alignment (levenshtein); stage fields omitted -> defaults under config "base".
 {
   "config": "base",
   "alignment": "levenshtein",

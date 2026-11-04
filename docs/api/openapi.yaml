@@ -447,7 +447,7 @@ components:
       required: [type]
 
     ErrorAlignSpec:
-      description: Partial-word alignment via the error-align backend. Per-pair results only.
+      description: Partial-word alignment via the error-align backend. Per-example results only.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:

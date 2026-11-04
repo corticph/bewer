@@ -1,4 +1,5 @@
-// Example response: POST /v1/alignment with "alignment": "levenshtein"
+// Example response for the future /alignment endpoint (currently not in the spec):
+// POST /v1/alignment with "alignment": "levenshtein"
 // 7 ops; counts 3 matches / 2 substitutions / 1 insertion / 1 deletion / 4 edits.
 {
   "config": "base",
