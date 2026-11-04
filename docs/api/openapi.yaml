@@ -203,7 +203,7 @@ components:
           type: object
           properties:
             alignment: { $ref: "#/components/schemas/AlignmentDefinition" }
-            confidence_interval: { $ref: "#/components/schemas/ConfidenceIntervalRequest" }
+            confidence_interval: { $ref: "#/components/schemas/ConfidenceIntervalDefinition" }
             standardization: { type: string, description: Standardizer stage name from the request's config. Omitted -> per-type registered default. }
             tokenization: { type: string, description: Tokenizer stage name from the request's config. Omitted -> per-type registered default. }
             normalization: { type: string, description: Normalizer stage name from the request's config. Omitted -> per-type registered default. }
@@ -476,7 +476,7 @@ components:
             Seed the server used; echoes the request's seed when provided,
             else null, in which case the interval is not reproducible.
 
-    ConfidenceIntervalRequest:
+    ConfidenceIntervalDefinition:
       type: object
       description: Bootstrap confidence interval for the metric's main aggregate value.
       properties:
