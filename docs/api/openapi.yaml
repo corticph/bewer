@@ -429,9 +429,11 @@ components:
           type: object
           additionalProperties: true
           description: >
-            All auxiliary named values with their registry-defined names, e.g.
-            wer: {"num_edits": 4, "ref_length": 11}; summary: {"num_examples",
-            "num_ref_words", "num_ref_chars", "num_hyp_words", "num_hyp_chars"}.
+            All auxiliary named values, e.g. wer: {"num_edits": 4,
+            "ref_length": 11}; summary: {"num_examples", "num_ref_words",
+            "num_ref_chars", "num_hyp_words", "num_hyp_chars"}. Names follow
+            the registry, except documented API-side renames:
+            keyterm_precision's num_fp is exposed as num_false_positives.
         confidence_interval:
           allOf:
             - $ref: "#/components/schemas/ConfidenceInterval"
