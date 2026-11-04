@@ -81,14 +81,14 @@ paths:
 #   Problem                      # error contract (cross-cutting)
 #   MetricsRequest               # ← the metrics request document
 #   MetricsResponse              # ← the metrics response document
-#   PerExampleMetricsResult       #   ↳ part of the response
+#   PerExampleMetricsResult      #   ↳ part of the response
 #   PerExampleMetricAlignmentRef #     ↳ part of that
 #   AlignmentResult              #       ↳ what the ref points to
 #   AlignmentOp                  #         ↳ part of the alignment
 #   MetricSpec                   # ← the request's metric dispatcher
 #   MetricSpecBase               #   ↳ the envelope
 #   WerSpec … SummarySpec        #   ↳ the concrete types
-#   ResolvedMetricSpec          # ← response-side config echo
+#   ResolvedMetricSpec           # ← response-side config echo
 #   MetricResult                 # ← results
 #   ConfidenceInterval           #   ↳ part of results
 #   ConfidenceIntervalSpec       #   ↳ part of metric params
@@ -219,7 +219,7 @@ components:
           description: >
             One lean result per requested metric, in request metric order.
             Join by metric_id; resolve configs via the response's metrics[].
-            Each metric carries an `alignment` key referencing this
+            Each metric carries an `alignment_id` key referencing this
             element's alignments map; metrics sharing the same alignment
             config reference the same key.
           items: { $ref: "#/components/schemas/PerExampleMetricAlignmentRef" }
@@ -245,7 +245,7 @@ components:
         - $ref: "#/components/schemas/MetricResult"
       type: object
       properties:
-        alignment:
+        alignment_id:
           type: string
           description: >
             Key into the enclosing per_example element's alignments map:

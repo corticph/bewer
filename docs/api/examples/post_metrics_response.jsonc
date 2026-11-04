@@ -152,37 +152,37 @@
           "metric_id": "wer",
           "value": 0.2857142857142857,
           "values": { "num_edits": 2, "ref_length": 7 },
-          "alignment": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
+          "alignment_id": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
         },
         {
           "metric_id": "cer",
           "value": 0.030303030303030304,
           "values": { "num_edits": 1, "ref_length": 33 },
-          "alignment": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
+          "alignment_id": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
         },
         {
           "metric_id": "keyterm_recall:drugs",
           "value": 0.0,
           "values": { "num_matches": 0, "num_ref_terms": 0 },
-          "alignment": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
+          "alignment_id": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
         },
         {
           "metric_id": "keyterm_precision:drugs",
           "value": 0.0,
           "values": { "num_matches": 0, "num_false_positives": 0 },
-          "alignment": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
+          "alignment_id": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
         },
         {
           "metric_id": "keyterm_fscore:drugs",
           "value": 0.0,
           "values": {},
-          "alignment": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
+          "alignment_id": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
         },
         {
           "metric_id": "insertion_rate",
           "value": 0.14285714285714285,
           "values": { "num_insertions": 1, "ref_length": 7 },
-          "alignment": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
+          "alignment_id": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
         }
       ],
       "alignments": { // present because return_alignments=true; deduplicated: 1 entry shared by all 6 metrics
@@ -225,37 +225,37 @@
           "metric_id": "wer",
           "value": 0.5,
           "values": { "num_edits": 2, "ref_length": 4 },
-          "alignment": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
+          "alignment_id": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
         },
         {
           "metric_id": "cer",
           "value": 0.041666666666666664,
           "values": { "num_edits": 1, "ref_length": 24 },
-          "alignment": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
+          "alignment_id": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
         },
         {
           "metric_id": "keyterm_recall:drugs",
           "value": 1.0,
           "values": { "num_matches": 1, "num_ref_terms": 1 },
-          "alignment": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
+          "alignment_id": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
         },
         {
           "metric_id": "keyterm_precision:drugs",
           "value": 1.0,
           "values": { "num_matches": 1, "num_false_positives": 0 },
-          "alignment": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
+          "alignment_id": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
         },
         {
           "metric_id": "keyterm_fscore:drugs",
           "value": 1.0,
           "values": {},
-          "alignment": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
+          "alignment_id": "levenshtein@default:key_term:default" // keyterm pipeline: key_term tokenizer
         },
         {
           "metric_id": "insertion_rate",
           "value": 0.0,
           "values": { "num_insertions": 0, "ref_length": 4 },
-          "alignment": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
+          "alignment_id": "levenshtein@default:default:default" // shared key: all metrics use this alignment config
         }
       ],
       "alignments": { // present because return_alignments=true; deduplicated: 1 entry shared by all 6 metrics

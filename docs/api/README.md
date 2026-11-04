@@ -6,7 +6,7 @@ The OpenAPI 3.1 spec for the `/metrics` endpoint lives in `openapi.yaml`; reques
 
 Single compute endpoint, `POST /metrics` (plus `GET /metrics` for the metric-type catalog). Request: `config` (registry preset), `examples` (ref/hyp pairs), `metrics` (each: `metric_id` optional client id, `type`, `params` — the flattened pipeline stages, `alignment`, `confidence_interval`, and type-specific parameters all under `params`), `vocabularies` (inline `terms`, or `vocabulary_ids` referencing the external vocabularies service).
 
-Response: `metrics[]` (fully resolved configurations) and `aggregated.micro[]` (lean results: `metric_id` + `value` + `values` — always present, possibly empty — plus `confidence_interval` when requested). Results carry no config; resolve `metric_id` against `metrics[]`. With `return_metrics_per_example: true`, `per_example[]` adds one element per request example — `example_id` + nested `metrics[]` (lean results, request metric order). With `return_alignments: true` additionally an `alignments` map per example: one entry per *distinct* alignment (keyed `"<algorithm>@<standardization>:<tokenization>:<normalization>"`), referenced from every metric result's `alignment` field — N metrics may share 1..N alignments, deduplicated here. Errors are RFC 7807 `application/problem+json` (400 malformed, 422 semantic).
+Response: `metrics[]` (fully resolved configurations) and `aggregated.micro[]` (lean results: `metric_id` + `value` + `values` — always present, possibly empty — plus `confidence_interval` when requested). Results carry no config; resolve `metric_id` against `metrics[]`. With `return_metrics_per_example: true`, `per_example[]` adds one element per request example — `example_id` + nested `metrics[]` (lean results, request metric order). With `return_alignments: true` additionally an `alignments` map per example: one entry per *distinct* alignment (keyed `"<algorithm>@<standardization>:<tokenization>:<normalization>"`), referenced from every metric result's `alignment_id` field — N metrics may share 1..N alignments, deduplicated here. Errors are RFC 7807 `application/problem+json` (400 malformed, 422 semantic).
 
 Keyterm metrics are flat first-class types (`keyterm_recall`, `keyterm_precision`, `keyterm_fscore`, `keyterm_error_rate`, `keyterm_relaxed_recall`, `keyterm_false_positive_rate`, `keyterm_cer`) — no composite result objects. Orthographically-complex term metrics are regular keyterm metrics with the `orthographically_complex_terms` vocabulary plus the `orthographically_complex_term` tokenizer and `cased` normalizer overrides.
 
@@ -148,10 +148,10 @@ if req.get("return_metrics_per_example"):
                         failed.append(f'alignments count mismatch {e["example_id"]}/{key}.{ck}')
             # metric->key references resolve and are consistent
             for row in e["metrics"]:
-                if "alignment" in row:
+                if "alignment_id" in row:
                     checks += 1
-                    if row["alignment"] not in e["alignments"]:
-                        failed.append(f'dangling alignment ref {e["example_id"]}/{row["metric_id"]}')
+                    if row["alignment_id"] not in e["alignments"]:
+                        failed.append(f'dangling alignment_id ref {e["example_id"]}/{row["metric_id"]}')
 for spec in req["metrics"]:
     p = spec["params"]
     name, vocab_key = REGISTRY[spec["type"]]
