@@ -559,36 +559,6 @@ components:
         - required: [terms]
         - required: [vocabulary_ids]
 
-    Op:
-      type: object
-      description: One alignment operation (as serialized by Op.to_dict()).
-      required: [type]
-      properties:
-        type: { type: string, enum: [MATCH, INSERT, DELETE, SUBSTITUTE] }
-        ref:
-          type: [string, "null"]
-          description: Reference token (or fragment, for error_align). Null for INSERT.
-        hyp:
-          type: [string, "null"]
-          description: Hypothesis token (or fragment). Null for DELETE.
-        ref_token_idx: { type: [integer, "null"], description: "Token index in the reference; null when the op consumes no reference token." }
-        hyp_token_idx: { type: [integer, "null"], description: "Token index in the hypothesis; null when the op consumes no hypothesis token (always null for error_align)." }
-        ref_span:
-          type: [array, "null"]
-          items: { type: integer }
-          minItems: 2
-          maxItems: 2
-          description: "[start, stop) character span into the standardized reference."
-        hyp_span:
-          type: [array, "null"]
-          items: { type: integer }
-          minItems: 2
-          maxItems: 2
-          description: "[start, stop) character span into the standardized hypothesis."
-        hyp_left_partial: { type: boolean, description: Hypothesis fragment cropped on the left. }
-        hyp_right_partial: { type: boolean }
-        ref_left_partial: { type: boolean }
-        ref_right_partial: { type: boolean }
 
     AlignmentDefinition:
       type: object
