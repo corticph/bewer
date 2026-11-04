@@ -1,18 +1,18 @@
-// Example: POST /v1/metrics
+// Example: POST /v1/metrics (maximal)
 // All response values computed live against config "base".
 {
   "config": "base",                      // pipeline+vocabulary namespace; default "base"
   "examples": [
     { "id": "D3", "reference": "the patient has a dry cough today", "hypothesis": "the patient has a dry cough to day" },
-    { "id": "D4", "reference": "prescribe aspirin 500 mg",            "hypothesis": "prescribe aspirin 500mg" }
+    { "id": "D4", "reference": "prescribe aspirin 500 mg",           "hypothesis": "prescribe aspirin 500mg" }
   ],
   "metrics": [
-    // pipeline omitted -> registered default (default/default/default)
-    { "type": "wer", "id": "wer", "confidence_interval": { "seed": 42 }, "params": {} },
-    { "type": "cer", "id": "cer", "params": {} },
+    // params omitted -> per-type registered defaults (default/default/default)
+    { "metric_id": "wer", "type": "wer", "params": { "confidence_interval": { "seed": 42 } } },
+    { "metric_id": "cer", "type": "cer", "params": {} },
     // kt-family: tokenization defaults to "key_term"
-    { "type": "keyterms", "id": "keyterms:drugs", "params": { "vocabulary": "drugs" } },
-    { "type": "insertion_rate", "id": "insertion_rate", "params": {} }
+    { "metric_id": "keyterms:drugs", "type": "keyterms", "params": { "vocabulary": "drugs" } },
+    { "metric_id": "insertion_rate", "type": "insertion_rate", "params": {} }
   ],
   "vocabularies": { "drugs": { "terms": ["aspirin", "ibuprofen"] } },
   "return_examples": true,

@@ -251,7 +251,7 @@ components:
       description: Bootstrap confidence interval for the metric's main aggregate value.
       properties:
         level: { type: number, exclusiveMinimum: 0, exclusiveMaximum: 1, default: 0.95 }
-        n_resamples: { type: integer, minimum: 1, default: 1000 }
+        num_samples: { type: integer, minimum: 1, default: 1000, description: Number of bootstrap resamples. }
         seed:
           type: [integer, "null"]
           default: null
@@ -260,15 +260,14 @@ components:
     MetricSpec:
       description: >
         One metric to compute. `type` selects a registered metric; type-specific
-        parameters are constrained by one of the *Spec schemas. `id` is the
-        client-owned identifier for the metric: required, must be unique across
-        the request's metrics array, and echoed unchanged on every result
-        element, serving as the join key between request and response.
-        Requiring an explicit id rather than deriving one from type+params is
-        deliberate: two specs of the same type and params can differ in
-        pipeline or alignment (e.g. wer under two tokenizations) and an
-        auto-derived id could not tell them apart. Metrics are the axes of the
-        report (labeled by id); examples are its rows (positionally joined).
+        parameters live under `params`. `metric_id` is optional and
+        client-supplied; when omitted the server generates a UUID. It is echoed
+        on every result element and is the join key between request and
+        response. Two metrics of the same type and params can differ in
+        pipeline or alignment (e.g. wer under two tokenizations), so provide
+        distinct ids to keep such variants addressable. Metrics are the axes
+        of the report (labeled by metric_id); examples are its rows
+        (positionally joined).
       oneOf:
         - $ref: "#/components/schemas/WerSpec"
         - $ref: "#/components/schemas/CerSpec"
@@ -290,16 +289,25 @@ components:
       type: object
       description: >
         Uniform envelope shared by every metric element, request and response
-        alike. Type-specific parameters live under `params`, mirroring the
-        registry seam: Metric.__init__(name, *, src, standardizer, tokenizer,
-        normalizer, **params).
+        alike. `params` holds everything the metric resolves: the pipeline
+        stage overrides (flattened), the alignment selector, the confidence
+        interval request, and the metric-type-specific parameters.
       properties:
         type: { type: string }
-        id: { type: string, description: Client-owned unique identifier; echoed on all result elements. }
-        alignment: { $ref: "#/components/schemas/AlignmentSelector" }
-        confidence_interval: { $ref: "#/components/schemas/ConfidenceIntervalRequest" }
-        pipeline: { $ref: "#/components/schemas/PipelineOverride" }
-      required: [type, id]
+        metric_id:
+          type: string
+          description: >
+            Optional client-supplied unique identifier; a UUID is generated when
+            omitted. Echoed on every result element as the join key.
+        params:
+          type: object
+          properties:
+            alignment: { $ref: "#/components/schemas/AlignmentSelector" }
+            confidence_interval: { $ref: "#/components/schemas/ConfidenceIntervalRequest" }
+            standardization: { type: string, description: Standardizer stage name from the request's config. Omitted -> per-type registered default. }
+            tokenization: { type: string, description: Tokenizer stage name from the request's config. Omitted -> per-type registered default. }
+            normalization: { type: string, description: Normalizer stage name from the request's config. Omitted -> per-type registered default. }
+      required: [type]
 
     WerSpec:
       allOf:
@@ -553,17 +561,14 @@ components:
     ResolvedMetric:
       description: >
         The fully resolved metric configuration - the request MetricSpec shape
-        with every default applied, including a `params` object with all
-        type-specific parameters resolved. Echoed in the response `metrics`
-        array, in each `aggregate[i]`, and in each `examples[].metrics[i]`.
+        with every default applied. `params` carries the flattened pipeline
+        stage names, alignment, confidence interval, and type-specific
+        parameters, all resolved. Echoed in the response `metrics` array, in
+        each `aggregated.micro[i]`, and in each `per_example[].metrics[i]`.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
-        id: { type: string, description: Echoed from the request; the join key. }
-        params:
-          type: object
-          additionalProperties: true
-          description: The metric type's parameters, fully resolved (defaults applied).
+        metric_id: { type: string, description: "Echoed from the request, or the generated UUID." }
 
     Op:
       type: object
@@ -620,22 +625,23 @@ components:
 
     ConfidenceInterval:
       type: object
-      required: [low, high, point, level, method, n_resamples, seed]
+      required: [low, high, point, level, method, num_samples, seed]
       properties:
         low: { type: number }
         high: { type: number }
         point: { type: number }
         level: { type: number }
         method: { const: bootstrap }
-        n_resamples: { type: integer }
+        num_samples: { type: integer }
         seed: { type: [integer, "null"] }
 
     MetricResult:
       description: >
-        Result for one metric: resolved configuration plus computed values. Shape is
-        identical at the aggregate level and per pair (aggregate sums the counts and
-        recomputes rates from summed counts). The keyterms composite instead carries
-        nested recall/precision/f1 objects (KeytermsResult).
+        Result for one metric: resolved configuration plus computed values.
+        The micro aggregate sums the counts and recomputes rates from summed
+        counts; per-example results are the single-example view. The keyterms
+        composite instead carries nested recall/precision/f1 objects
+        (KeytermsResult).
       oneOf:
         - $ref: "#/components/schemas/SimpleMetricResult"
         - $ref: "#/components/schemas/KeytermsResult"
@@ -660,7 +666,7 @@ components:
         confidence_interval:
           allOf:
             - $ref: "#/components/schemas/ConfidenceInterval"
-          description: Present only in aggregate results and only when requested on the metric spec.
+          description: Present only in micro-aggregate results and only when requested in the metric's params.
 
     KeytermsResult:
       allOf:
@@ -724,20 +730,29 @@ components:
 
     MetricsResponse:
       type: object
-      required: [config, metrics, aggregate]
+      required: [config, metrics, aggregated]
       properties:
         config: { type: string, description: The config preset used. }
         metrics:
           type: array
-          description: Fully resolved metric configurations, in request order; each element echoes the request's `id`.
+          description: Fully resolved metric configurations, in request order; each element carries the request's `metric_id` (or the generated UUID).
           items: { $ref: "#/components/schemas/ResolvedMetric" }
-        aggregate:
-          type: array
-          description: One aggregate result per requested metric, in request order. Join to the request by `id`.
-          items: { $ref: "#/components/schemas/MetricResult" }
+        aggregated:
+          type: object
+          description: >
+            Aggregated metrics over all examples. The primary response value
+            for /metrics. Keyed by aggregation mode; "micro" sums counts and
+            recomputes rates. The object (rather than a bare list) is for
+            extensibility to further aggregation modes.
+          required: [micro]
+          properties:
+            micro:
+              type: array
+              description: One micro-aggregated result per requested metric, in request order. Join to the request by `metric_id`.
+              items: { $ref: "#/components/schemas/MetricResult" }
         per_example:
           type: array
-          description: Present only when return_examples is true. The per-example view of the results; `aggregate` is the corpus-level view.
+          description: Present only when return_examples is true. The per-example view of the results; `aggregated` is the corpus-level view.
           items:
             type: object
             required: [id, metrics]
