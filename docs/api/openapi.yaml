@@ -200,10 +200,9 @@ components:
           description: >
             One lean result per requested metric, in request metric order.
             Join by metric_id; resolve configs via the response's metrics[].
-            Each metric whose config uses an alignment carries an
-            `alignment` key referencing this element's alignments map;
-            metrics sharing the same alignment config reference the same
-            key. Metrics without alignment (keyterm family) omit it.
+            Each metric carries an `alignment` key referencing this
+            element's alignments map; metrics sharing the same alignment
+            config reference the same key.
           items: { $ref: "#/components/schemas/PerExampleMetricAlignmentRef" }
         alignments:
           type: object
@@ -214,7 +213,9 @@ components:
             (algorithm + pipeline stages), so N metrics may share 1..N
             entries. Keys are deterministic:
             "<algorithm>@<standardization>:<tokenization>:<normalization>"
-            of the resolved metric params.
+            derived from the RESOLVED config in the response's metrics[]
+            (registry defaults applied - e.g. wer's tokenizer default),
+            never from the request's explicit params alone.
           additionalProperties: { $ref: "#/components/schemas/AlignmentResult" }
 
     PerExampleMetricAlignmentRef:
@@ -230,8 +231,10 @@ components:
           description: >
             Key into the enclosing per_example element's alignments map:
             "<algorithm>@<standardization>:<tokenization>:<normalization>"
-            of this metric's resolved alignment config. Present only when
-            return_alignments is true and the metric uses an alignment.
+            of this metric's resolved alignment config (from the response's
+            metrics[] echo, registry defaults applied - not the request's
+            explicit params alone). Present only when return_alignments is
+            true; every metric type carries it.
 
     AlignmentResult:
       type: object
@@ -246,16 +249,16 @@ components:
         normalization: { type: string, description: Resolved normalizer stage used. }
         ops:
           type: array
-          items: { $ref: "#/components/schemas/Op" }
+          items: { $ref: "#/components/schemas/AlignmentOp" }
         num_matches: { type: integer }
         num_substitutions: { type: integer }
         num_insertions: { type: integer }
         num_deletions: { type: integer }
         num_edits: { type: integer }
 
-    Op:
+    AlignmentOp:
       type: object
-      description: One alignment operation (as serialized by Op.to_dict()).
+      description: One alignment operation (as serialized by the registry's Op.to_dict()).
       required: [type]
       properties:
         type: { type: string, enum: [MATCH, INSERT, DELETE, SUBSTITUTE] }
@@ -419,9 +422,9 @@ components:
         Shared params for the keyterm_* metric family (registry: ktr, ktp, ktf,
         kter, rktr, ktfpr, ktcer). Registered default pipeline uses the
         "key_term" tokenizer. All family members are flat, first-class metrics
-        with the uniform value/values result shape. params.alignment is not
-        applicable to this family: the registry metrics take no alignment
-        parameter.
+        with the uniform value/values result shape. params.alignment applies
+        to this family (matching behavior is being added to the registry
+        metrics before the API goes live).
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
