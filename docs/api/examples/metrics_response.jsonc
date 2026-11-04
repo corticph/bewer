@@ -3,37 +3,37 @@
 {
   "config": "base",
   "metrics": [ // fully resolved configurations, request order
-    { "name": "wer", "type": "wer", "alignment": "levenshtein",
+    { "id": "wer", "type": "wer", "alignment": "levenshtein",
       "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
       "params": { "normalized": true } },
-    { "name": "cer", "type": "cer", "alignment": "levenshtein",
+    { "id": "cer", "type": "cer", "alignment": "levenshtein",
       "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
       "params": { "normalized": true } },
-    { "name": "keyterms:drugs", "type": "keyterms", "alignment": "levenshtein",
+    { "id": "keyterms:drugs", "type": "keyterms", "alignment": "levenshtein",
       "pipeline": { "standardization": "default", "tokenization": "key_term", "normalization": "default" },
       "params": { "vocabulary": "drugs", "cer_threshold": 0.0 } },
-    { "name": "insertion_rate", "type": "insertion_rate", "alignment": "levenshtein",
+    { "id": "insertion_rate", "type": "insertion_rate", "alignment": "levenshtein",
       "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
       "params": { "min_run_length": 1, "normalized": true } }
   ],
   "aggregate": [ // one entry per metric, request order
-    {"index": 0,
-      "name": "wer", "type": "wer", "alignment": "levenshtein",
+    {
+      "id": "wer", "type": "wer", "alignment": "levenshtein",
       "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
       "params": { "normalized": true },
       "value": 0.36363636363636365,
       "values": { "num_edits": 4, "ref_length": 11 },
       "confidence_interval": { "low": 0.2857142857142857, "high": 0.5, "point": 0.36363636363636365, "level": 0.95, "method": "bootstrap", "n_resamples": 1000, "seed": 42 }
     },
-    {"index": 1,
-      "name": "cer", "type": "cer", "alignment": "levenshtein",
+    {
+      "id": "cer", "type": "cer", "alignment": "levenshtein",
       "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
       "params": { "normalized": true },
       "value": 0.03508771929824561,
       "values": { "num_edits": 2, "ref_length": 57 }
     },
-    {"index": 2,
-      "name": "keyterms:drugs", "type": "keyterms", "alignment": "levenshtein",
+    {
+      "id": "keyterms:drugs", "type": "keyterms", "alignment": "levenshtein",
       "pipeline": { "standardization": "default", "tokenization": "key_term", "normalization": "default" },
       "params": { "vocabulary": "drugs", "cer_threshold": 0.0 },
       // num_matches = exact matches here; relaxed matches when cer_threshold > 0
@@ -41,8 +41,8 @@
       "precision": { "value": 1.0, "num_matches": 1, "num_false_positives": 0 },
       "f1":        { "value": 1.0 }
     },
-    {"index": 3,
-      "name": "insertion_rate", "type": "insertion_rate", "alignment": "levenshtein",
+    {
+      "id": "insertion_rate", "type": "insertion_rate", "alignment": "levenshtein",
       "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
       "params": { "min_run_length": 1, "normalized": true },
       "value": 0.09090909090909091,
@@ -53,21 +53,21 @@
     {
       "id": "D3",
       "metrics": [
-        {"index": 0, "name": "wer", "type": "wer", "alignment": "levenshtein",
+        { "id": "wer", "type": "wer", "alignment": "levenshtein",
           "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
           "params": { "normalized": true },
           "value": 0.2857142857142857, "values": { "num_edits": 2, "ref_length": 7 } },
-        {"index": 1, "name": "cer", "type": "cer", "alignment": "levenshtein",
+        { "id": "cer", "type": "cer", "alignment": "levenshtein",
           "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
           "params": { "normalized": true },
           "value": 0.030303030303030304, "values": { "num_edits": 1, "ref_length": 33 } },
-        {"index": 2, "name": "keyterms:drugs", "type": "keyterms", "alignment": "levenshtein",
+        { "id": "keyterms:drugs", "type": "keyterms", "alignment": "levenshtein",
           "pipeline": { "standardization": "default", "tokenization": "key_term", "normalization": "default" },
           "params": { "vocabulary": "drugs", "cer_threshold": 0.0 },
           "recall": { "value": 0.0, "num_matches": 0, "num_ref_terms": 0 },
           "precision": { "value": 0.0, "num_matches": 0, "num_false_positives": 0 },
           "f1": { "value": 0.0 } },
-        {"index": 3, "name": "insertion_rate", "type": "insertion_rate", "alignment": "levenshtein",
+        { "id": "insertion_rate", "type": "insertion_rate", "alignment": "levenshtein",
           "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
           "params": { "min_run_length": 1, "normalized": true },
           "value": 0.14285714285714285, "values": { "num_insertions": 1, "ref_length": 7 } }
@@ -93,21 +93,21 @@
     {
       "id": "D4",
       "metrics": [
-        {"index": 0, "name": "wer", "type": "wer", "alignment": "levenshtein",
+        { "id": "wer", "type": "wer", "alignment": "levenshtein",
           "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
           "params": { "normalized": true },
           "value": 0.5, "values": { "num_edits": 2, "ref_length": 4 } },
-        {"index": 1, "name": "cer", "type": "cer", "alignment": "levenshtein",
+        { "id": "cer", "type": "cer", "alignment": "levenshtein",
           "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
           "params": { "normalized": true },
           "value": 0.041666666666666664, "values": { "num_edits": 1, "ref_length": 24 } },
-        {"index": 2, "name": "keyterms:drugs", "type": "keyterms", "alignment": "levenshtein",
+        { "id": "keyterms:drugs", "type": "keyterms", "alignment": "levenshtein",
           "pipeline": { "standardization": "default", "tokenization": "key_term", "normalization": "default" },
           "params": { "vocabulary": "drugs", "cer_threshold": 0.0 },
           "recall":    { "value": 1.0, "num_matches": 1, "num_ref_terms": 1 },
           "precision": { "value": 1.0, "num_matches": 1, "num_false_positives": 0 },
           "f1":        { "value": 1.0 } },
-        {"index": 3, "name": "insertion_rate", "type": "insertion_rate", "alignment": "levenshtein",
+        { "id": "insertion_rate", "type": "insertion_rate", "alignment": "levenshtein",
           "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
           "params": { "min_run_length": 1, "normalized": true },
           "value": 0.0, "values": { "num_insertions": 0, "ref_length": 4 } }

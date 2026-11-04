@@ -2,6 +2,9 @@ openapi: 3.1.0
 info:
   title: BeWER REST API
   version: 0.1.0
+  license:
+    name: MIT
+    url: https://spdx.org/licenses/MIT.html
   description: >
     REST API for BeWER (Beyond Word Error Rate): configurable ASR metric
     computation and string alignment over reference/hypothesis pairs.
@@ -20,6 +23,10 @@ info:
 servers:
   - url: /v1
 
+# Stateless, unauthenticated compute API. No data is persisted server-side.
+# If exposed publicly, front with an authenticating gateway.
+security: []
+
 paths:
   /metrics:
     get:
@@ -33,6 +40,11 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/MetricTypeCatalogEntry" }
+        "500":
+          description: Internal error
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
     post:
       operationId: computeMetrics
       summary: Compute configured metrics over reference/hypothesis pairs
@@ -48,10 +60,17 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/MetricsResponse" }
         "400":
-          description: Validation error (unknown metric/vocabulary/pipeline name, duplicate metric name, invalid parameters)
+          description: Malformed request body (unparseable JSON, wrong types)
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422":
+          description: >
+            Semantic validation error (unknown metric/vocabulary/pipeline name,
+            duplicate metric name, invalid parameters)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 
   /alignment:
     post:
@@ -69,10 +88,15 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AlignmentResponse" }
         "400":
-          description: Validation error
+          description: Malformed request body (unparseable JSON, wrong types)
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422":
+          description: Semantic validation error (unknown alignment/pipeline name)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 
   /configs:
     get:
@@ -99,6 +123,11 @@ paths:
                     tokenizers: { type: array, items: { type: string } }
                     normalizers: { type: array, items: { type: string } }
                     vocabularies: { type: array, items: { type: string } }
+        "500":
+          description: Internal error
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 
   /vocabularies:
     get:
@@ -116,24 +145,55 @@ paths:
                   properties:
                     name: { type: string, examples: ["orthographically_complex_terms"] }
                     source: { type: string, enum: ["extractor"], description: "Auto-extracted from reference texts at dataset construction" }
+        "500":
+          description: Internal error
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 
 components:
   schemas:
-    Error:
+    Problem:
+      description: >
+        RFC 7807 problem details. The type URI fragment carries the
+        machine-readable error code; clients switch on it.
       type: object
-      required: [code, message]
+      required: [type, title, status, detail]
       properties:
-        code:
+        type:
           type: string
-          enum: [unknown_metric, unknown_vocabulary, unknown_pipeline, unknown_alignment, duplicate_metric_name, invalid_parameter, empty_dataset]
-          description: >
-            invalid_parameter covers: missing required params, params not in the
-            metric's schema, ktfpr with partial_credit=false, min_run_length < 1,
-            confidence level outside (0,1).
-        message: { type: string }
-        details:
-          type: object
-          additionalProperties: true
+          format: uri
+          description: Error type URI; the fragment names the error code.
+          examples:
+            - https://bewer.dev/problems/unknown-vocabulary
+        title:
+          type: string
+          description: Short, human-readable summary.
+        status:
+          type: integer
+          description: HTTP status code (400 or 422).
+        detail:
+          type: string
+          description: Human-readable explanation specific to this occurrence, actionable.
+        instance:
+          type: string
+          description: Request path of this occurrence.
+        errors:
+          type: array
+          description: Field-level validation failures.
+          items:
+            type: object
+            required: [code, detail]
+            properties:
+              code:
+                type: string
+                enum: [unknown_metric, unknown_vocabulary, unknown_pipeline, unknown_alignment, duplicate_metric_name, invalid_parameter, empty_dataset]
+              detail:
+                type: string
+                description: Which element failed and why, e.g. "no vocabulary 'symptoms' in request or built-ins".
+              pointer:
+                type: string
+                description: RFC 6901 JSON pointer to the offending request element, e.g. "/metrics/2/params/vocabulary".
 
     Pair:
       type: object
@@ -200,11 +260,15 @@ components:
     MetricSpec:
       description: >
         One metric to compute. `type` selects a registered metric; type-specific
-        parameters are constrained by one of the *Spec schemas. `name` defaults to
-        "<type>" joined with ":" and the resolved values of type-specific
-        parameters (required parameters always; optional parameters only when
-        non-default; the keyterms composite appends ":relaxed" when
-        cer_threshold > 0). Must be unique across the request's metrics array.
+        parameters are constrained by one of the *Spec schemas. `id` is the
+        client-owned identifier for the metric: required, must be unique across
+        the request's metrics array, and echoed unchanged on every result
+        element, serving as the join key between request and response.
+        Requiring an explicit id rather than deriving one from type+params is
+        deliberate: two specs of the same type and params can differ in
+        pipeline or alignment (e.g. wer under two tokenizations) and an
+        auto-derived id could not tell them apart. Metrics are the axes of the
+        report (labeled by id); pairs are its rows (positionally joined).
       oneOf:
         - $ref: "#/components/schemas/WerSpec"
         - $ref: "#/components/schemas/CerSpec"
@@ -231,10 +295,11 @@ components:
         normalizer, **params).
       properties:
         type: { type: string }
-        name: { type: string }
+        id: { type: string, description: Client-owned unique identifier; echoed on all result elements. }
         alignment: { $ref: "#/components/schemas/AlignmentSelector" }
         confidence_interval: { $ref: "#/components/schemas/ConfidenceIntervalRequest" }
         pipeline: { $ref: "#/components/schemas/PipelineOverride" }
+      required: [type, id]
 
     WerSpec:
       allOf:
@@ -398,7 +463,7 @@ components:
       description: >
         Key-term false-positive rate. Only defined for the partial-credit view:
         partial_credit MUST be true (the metric's validate() rejects false, so a
-        request with partial_credit=false returns 400 invalid_parameter).
+        request with partial_credit=false returns 422 invalid_parameter).
         Registered default pipeline uses the "key_term" tokenizer.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
@@ -494,7 +559,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
-        name: { type: string }
+        id: { type: string, description: Echoed from the request; the join key. }
         params:
           type: object
           additionalProperties: true
@@ -579,9 +644,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/ResolvedMetric"
       type: object
-      required: [index]
       properties:
-        index: { $ref: "#/components/schemas/MetricResultIndex" }
         value:
           type: [number, "null"]
           description: >
@@ -603,9 +666,8 @@ components:
       allOf:
         - $ref: "#/components/schemas/ResolvedMetric"
       type: object
-      required: [index, recall, precision, f1]
+      required: [recall, precision, f1]
       properties:
-        index: { $ref: "#/components/schemas/MetricResultIndex" }
         recall:
           type: object
           required: [value, num_matches, num_ref_terms]
@@ -660,14 +722,6 @@ components:
             "@<standardization>:<tokenization>:<normalization>" on collision.
             Large; opt-in.
 
-    MetricResultIndex:
-      type: integer
-      minimum: 0
-      description: >
-        Position of the metric in the request's metrics array. Echoed so the
-        request-to-result correspondence is explicit and client-verifiable,
-        independent of name defaults.
-
     MetricsResponse:
       type: object
       required: [config, metrics, aggregate]
@@ -675,11 +729,11 @@ components:
         config: { type: string, description: The config preset used. }
         metrics:
           type: array
-          description: Fully resolved metric configurations, in request order.
+          description: Fully resolved metric configurations, in request order; each element echoes the request's `id`.
           items: { $ref: "#/components/schemas/ResolvedMetric" }
         aggregate:
           type: array
-          description: One aggregate result per requested metric, in request order.
+          description: One aggregate result per requested metric, in request order. Join to the request by `id`.
           items: { $ref: "#/components/schemas/MetricResult" }
         pairs:
           type: array

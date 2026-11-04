@@ -19,15 +19,17 @@ Minimal - covering the bare minimum configuration for the `/metrics` endpoint
 ```jsonc
 {
   "config": "base",
-  "pairs": [
+  "pairs": [  // required, list of at least one reference-hypothesis pair to evaluate
     {
+      "id": "<some client-provided unique id>",
       "reference": "...",
       "hypothesis": "..."
     }
   ],
-  "metrics": [
+  "metrics": [  // required, list of at least one metric to compute
     {
-      "type": "wer"
+      "id": "<some client-provided unique id>",
+      "type": "wer",
     }
   ]
 }
@@ -37,18 +39,18 @@ Maximal - covering most of the available configuration options for the `/metrics
 ```jsonc
 {
   "config": "base",
-  "pairs": [  // the list of reference-hypothesis pair data to evaluate
+  "pairs": [  // required, the list of at least one reference-hypothesis pair data to evaluate
     {
-      "id": "D3",  // optional, unique identifier for the pair, can be null
+      "id": "<some client-provided unique id>",
       "reference": "...",
       "hypothesis": "...",
     },
   ],
-  "metrics": [  // list of metrics to compute
+  "metrics": [  // required, list of at least one metric to compute
     {
+      "id": "<some client-provided unique id>",  // required, unique ID given by the client for referencing in response
       "type": "wer",  // required, specifies that this metric is of type wer
       "params": {
-        "name": "wer",  // optional, unique name given by the client for referencing in response, defaults to "<type>:<parameter1>:<parameter2>:..." for all resolved parameters
         "confidence_interval": { "seed": 42 },  // optional, returns boostrapped CI for this metric if provided,
         "alignment": "levenshtein",  // optional, for all metrics, specifies which alignment to use for this metric (only "levenshtein" is currently supported)
         "pipeline": {  // optional, specifies the text processing pipeline for this metric
@@ -58,70 +60,58 @@ Maximal - covering most of the available configuration options for the `/metrics
       },
     },
     {
+      "id": "<some client-provided unique id>",
       "type": "cer",
-      "params": {
-        "name": "cer"
-      },
     },
     {
-      "type": "keyterms",
-      "params": {
-        "name": "keyterms:orthographically_complex",
-        "vocabulary": "orthographically_complex",  // required for type keyterms, specifies the vocabulary to use for this keyterms metric
-        "pipeline": {
-          "tokenization": "keyterm"
-        },
-      },
-    },
-    {
-      "type": "keyterms",
-      "params": {
-        "vocabulary": "punctuation_symbols",
-        "pipeline": {
-          "tokenization": "keyterm"
-        },
-        "name": "keyterms:punctuation_symbols",
-      },
-    },
-    {
-      "type": "keyterms",
-      "params": {
-        "vocabulary": "symptoms",
-        "pipeline": {
-          "tokenization": "keyterm"
-        },
-        "name": "keyterms:symptoms",
-      },
-    },
-    {
-      "type": "keyterms",
-      "params": {
-        "vocabulary": "symptoms",
-        "pipeline": {
-          "tokenization": "keyterm"
-        },
-        "cer_threshold": 0.1,  // optional, default 0.0, keyterms only, specifies the CER threshold for keyterms matching.
-        "name": "keyterms:symptoms:relaxed",
-      },
-    },
-    {
+      "id": "<some client-provided unique id>",
       "type": "keyterm_recall",
       "params": {
-        "vocabulary": "drugs",
+        "vocabulary": "orthographically_complex",  // required for keyterm type metrics, specifies the vocabulary to use for this keyterms metric
         "pipeline": {
           "tokenization": "keyterm"
         },
-        "name": "keyterms:drugs",
       },
     },
     {
+      "id": "<some client-provided unique id>",
+      "type": "keyterm_precision",
+      "params": {
+        "vocabulary": "orthographically_complex",  // required for keyterm type metrics, specifies the vocabulary to use for this keyterms metric, this vocabulary is built-in.
+        "pipeline": {
+          "tokenization": "keyterm"
+        },
+      },
+    },
+    {
+      "id": "<some client-provided unique id>",
+      "type": "keyterm_f1",
+      "params": {
+        "vocabulary": "drugs",  // this vocabulary is defined by a list of terms in the "vocabularies" section.
+        "pipeline": {
+          "tokenization": "keyterm"
+        },
+      },
+    },
+    {
+      "id": "<some client-provided unique id>",
+      "type": "keyterm_f1",
+      "params": {
+        "vocabulary": "procedures",  // this vocabulary is defined by a reference to a reference to a /vocabulary in the "vocabularies" section.
+        "pipeline": {
+          "tokenization": "keyterm"
+        },
+      },
+    },
+
+    {
+      "id": "<some client-provided unique id>",
       "type": "insertion_rate",
-      "name": "insertion_rate",
     }
   ],
   "vocabularies": {  // optional, global vocabularies for keyterms
-    "symptoms": { "terms": ["dry cough"] },
     "drugs": { "terms": ["aspirin", "ibuprofen"] },
+    "procedures": { "vocabulary_id": "<some vocabulary id from /vocabularies endpoint>" }
   },
   "return_pairs": true,  // optional, default false, include per-example metrics in the response (the `pairs.metrics` array). Large, therefore optional
   "return_alignments": true,  // optional, default false, include per-pair alignment in the response (the pairs.alignment array). Large, therefore optional
@@ -186,7 +176,6 @@ Maximal - covering most of the available configuration options for the `/metrics
   ],
   "pairs": [  // list of individual prediction-reference pairs with their computed metrics and alignments (returned only if return_pairs is true)
     {
-      "id": "D3" | null,  // echoed from the request, null if not provided
       "metrics": [  // list of fully resolved metrics for this pair
         {
           "name": "wer",

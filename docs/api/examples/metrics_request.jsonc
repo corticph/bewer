@@ -8,11 +8,11 @@
   ],
   "metrics": [
     // pipeline omitted -> registered default (default/default/default)
-    { "type": "wer", "confidence_interval": { "seed": 42 }, "params": {} },
-    { "type": "cer", "params": {} },
+    { "type": "wer", "id": "wer", "confidence_interval": { "seed": 42 }, "params": {} },
+    { "type": "cer", "id": "cer", "params": {} },
     // kt-family: tokenization defaults to "key_term"
-    { "type": "keyterms", "params": { "vocabulary": "drugs" } },
-    { "type": "insertion_rate", "params": {} }
+    { "type": "keyterms", "id": "keyterms:drugs", "params": { "vocabulary": "drugs" } },
+    { "type": "insertion_rate", "id": "insertion_rate", "params": {} }
   ],
   "vocabularies": { "drugs": { "terms": ["aspirin", "ibuprofen"] } },
   "return_pairs": true,
