@@ -134,7 +134,7 @@ if req.get("return_metrics_per_example"):
                         and tok == a["tokenization"] and norm == a["normalization"]):
                     failed.append(f'alignments key mismatch {e["example_id"]}/{key}')
                 ex_i = ex_ids.index(e["example_id"])
-                align = ds[ex_i].metrics.get(alg)().alignment
+                align = ds[ex_i].metrics.get(alg)(tokenizer=tok).alignment
                 ops_live = [dict(op) for op in align.to_dicts()]
                 for op in ops_live:
                     op["ref_span"] = list(op["ref_span"]) if op["ref_span"] else None

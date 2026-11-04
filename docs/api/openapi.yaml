@@ -77,6 +77,26 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
 
+# schemas:  # abstract → detailed
+#   Problem                      # error contract (cross-cutting)
+#   MetricsRequest               # ← the request document
+#   MetricsResponse              # ← the response document
+#   PerExampleMetricsResult       #   ↳ part of the response
+#   PerExampleMetricAlignmentRef #     ↳ part of that
+#   AlignmentResult              #       ↳ what the ref points to
+#   AlignmentOp                  #         ↳ part of the alignment
+#   MetricSpec                   # ← the request's metric dispatcher
+#   MetricSpecBase               #   ↳ the envelope
+#   WerSpec … SummarySpec        #   ↳ the concrete types
+#   ResolvedMetricSpec          # ← response-side config echo
+#   MetricResult                 # ← results
+#   ConfidenceInterval           #   ↳ part of results
+#   ConfidenceIntervalSpec       #   ↳ part of metric params
+#   Example, VocabularySpec      # ← request parts
+#   AlignmentSpec                #   ↳ part of metric params
+#   MetricTypeCatalogEntry       # catalog leaf
+
+
 components:
   schemas:
     Problem:
