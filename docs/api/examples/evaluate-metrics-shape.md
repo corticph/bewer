@@ -1,6 +1,6 @@
 Give me an OpenAPI spec and an example request/response pair for a REST API for BeWER.
 
-It must implement a `/metrics` endpoint that computes and returns a selection of configurable metrics aggregated over a list of reference/hypothesis pairs. 
+It must implement a `/metrics` endpoint that computes and returns a selection of configurable metrics aggregated over a list of reference/hypothesis examples. 
 It must also optionally return the alignment(s) that was(were) used to compute the metrics (each metric is configurable with its own alignment).
 
 I want the API
@@ -13,45 +13,106 @@ I want a maximalist API for this that exposes as much of its functionality as is
 
 Here is a detailed explanation by example of the request and response structure for the `/metrics` endpoint.
 
+### Minimal Request Example
+
+Covering the bare minimum configuration for the `/metrics` endpoint
+
 **Request** - 
 
-Minimal - covering the bare minimum configuration for the `/metrics` endpoint
 ```jsonc
 {
-  "config": "base",
-  "pairs": [  // required, list of at least one reference-hypothesis pair to evaluate
+  "examples": [  // required, list of at least one reference-hypothesis pair to evaluate
     {
-      "id": "<some client-provided unique id>",
-      "reference": "...",
-      "hypothesis": "..."
+      "reference": "example one",  // requried, the reference text for this example
+      "hypothesis": "example 1"  // required, the hypothesis text for this example
+    },
+    {
+      "reference": "example two",
+      "hypothesis": "example two"
     }
   ],
   "metrics": [  // required, list of at least one metric to compute
     {
-      "id": "<some client-provided unique id>",
-      "type": "wer",
+      "type": "wer",  // required, specifies that this metric is of type wer
     }
-  ]
+  ],
 }
 ```
 
+**Response**
+
+
+```jsonc
+{
+  "config": "base",  // optional parameter, resolved by the server and returned.
+  "metrics": [  // list of requested metrics with their full configuration as resolved by the server.
+    {
+      "id": "<some client-provided unique id>",  // optional on the request.
+      "type": "wer",  // required on the request
+      "params": {
+        "alignment": "levenshtein",  // optional on the request.
+        "confidence_interval": { "seed": 42, "num_samples": 1000 },  // optional on the request.
+        "standardization": "default",  // optional on the request.
+        "tokenization": "base",  // optional on the request.
+        "normalization": "default"  // optional on the request.
+      },
+    },
+  ],
+  "aggregate": {  // aggregated metrics over all examples, split into micro and macro averages. This is the primary response value for /metrics
+    "micro": [
+      {
+        "type": "wer",  // metric value shape returned without additional values
+        "value": 0.25,
+      },
+    ],
+    "macro": [
+      {
+        "type": "wer",
+        "value": 0.25,
+      }
+    ],
+  },
+  "examples": [  // list of individual prediction-reference examples with their computed metrics and alignments (returned only if return_pairs is true)
+    {
+      "id": "<some client-provided unique id>",  // only returned if the client provided an ID for this metric in the request
+      "type": "wer",
+      "value": 0.18,
+      "num_edits": 1,
+      "ref_length": 7
+    },
+    {
+      "id": "<some client-provided unique id>",  // only returned if the client provided an ID for this metric in the request
+      "value": 0.31,
+      "num_edits": 2,
+      "ref_length": 5
+    },
+  ],
+  "alignments": {
+    "
+  }
+}
+```
+
+
+
 Maximal - covering most of the available configuration options for the `/metrics` endpoint
+
 ```jsonc
 {
   "config": "base",
-  "pairs": [  // required, the list of at least one reference-hypothesis pair data to evaluate
+  "examples": [  // required, the list of at least one reference-hypothesis pair data to evaluate
     {
-      "id": "<some client-provided unique id>",
+      "id": "<some client-provided unique id>",  // optional, unique ID given by the client for referencing in response
       "reference": "...",
       "hypothesis": "...",
     },
   ],
   "metrics": [  // required, list of at least one metric to compute
     {
-      "id": "<some client-provided unique id>",  // required, unique ID given by the client for referencing in response
+      "id": "<some client-provided unique id>",  // optional, unique ID given by the client for referencing in response
       "type": "wer",  // required, specifies that this metric is of type wer
       "params": {
-        "confidence_interval": { "seed": 42 },  // optional, returns boostrapped CI for this metric if provided,
+        "confidence_interval": {},  // optional, returns boostrapped CI for this metric if provided,
         "alignment": "levenshtein",  // optional, for all metrics, specifies which alignment to use for this metric (only "levenshtein" is currently supported)
         "pipeline": {  // optional, specifies the text processing pipeline for this metric
           "tokenization": "default",  // optional, specifies how text should be tokenized before computing this metric, defaults according to the metric type
@@ -112,51 +173,21 @@ Maximal - covering most of the available configuration options for the `/metrics
     "drugs": { "terms": ["aspirin", "ibuprofen"] },
     "procedures": { "vocabulary_id": "<some vocabulary id from /vocabularies endpoint>" }
   },
-  "return_pairs": true,  // optional, default false, include per-example metrics in the response (the `pairs.metrics` array). Large, therefore optional
-  "return_alignments": true,  // optional, default false, include per-pair alignment in the response (the pairs.alignment array). Large, therefore optional
+  "return_pairs": true,  // optional, default false, include per-example metrics in the response (the `examples.metrics` array). Large, therefore optional
+  "return_alignments": true,  // optional, default false, include per-pair alignment in the response (the examples.alignment array). Large, therefore optional
 }
 ```
 
 
-**Response**
-
-Minimal - covering the bare minimum configuration for the `/metrics` endpoint
-
-```jsonc
-{
-  "config": "base",
-  "aggregate": [
-    {
-      "micro": { /* AggregateResult — same shape as "pairs.metrics"[i] below but micro-aggregated across all pairs i */ },
-      "macro": { /* AggregateResult — same shape as "pairs.metrics"[i] below but macro-aggregated across all pairs i */ }
-    }
-  ],
-  "metrics": [
-    {
-      "type": "wer",
-      "name": "wer",
-      "params": {
-        "alignment": "levenshtein",
-        "confidence_interval": { "seed": 42, "num_samples": 1000 },
-        "pipeline": {
-          "standardization": "default",  // Would this resolve to a name different from 'default' for a given metric like WER
-          "tokenization": "default",
-          "normalization": "default"
-        },
-      },
-    },
-  ]
-}
-```
 
 Maximal - covering most of the available configuration options for the `/metrics` endpoint
 
 ```jsonc
 {
-  "config": "base",
+  "config": "da",
   "aggregate": {
-    "micro": { /* AggregateResult — same shape as "pairs.metrics"[i] below but micro-aggregated across all pairs i */ },
-    "macro": { /* AggregateResult — same shape as "pairs.metrics"[i] below but macro-aggregated across all pairs i */ }
+    "micro": { /* AggregateResult — same shape as "examples.metrics"[i] below but micro-aggregated across all examples i */ },
+    "macro": { /* AggregateResult — same shape as "examples.metrics"[i] below but macro-aggregated across all examples i */ }
   },
   "metrics": [  // list of fully resolved metrics configuration objects (same shape as the request "metrics" array but with all defaults applied)
     {
@@ -173,11 +204,11 @@ Maximal - covering most of the available configuration options for the `/metrics
     },
     ...
   ],
-  "pairs": [  // list of individual prediction-reference pairs with their computed metrics and alignments (returned only if return_pairs is true)
+  "examples": [  // list of individual prediction-reference examples with their computed metrics and alignments (returned only if return_pairs is true)
     {
       "metrics": [  // list of fully resolved metrics for this pair
         {
-          "name": "wer",
+          "id": "<some client-provided unique id>",
           "value": 0.25,
           "num_edits": 3,
           "ref_length": 12
@@ -264,7 +295,7 @@ Here are my thoughts on this structure so far:
 {
   "config": "base",
   "alignment": "levenshtein",
-  "pairs": [
+  "examples": [
     { "id": "D3", "reference": "it is a dry cough today", "hypothesis": "its a dry cough to day" }
   ]
 }
@@ -277,7 +308,7 @@ Here are my thoughts on this structure so far:
   "config": "base",
   "alignment": "levenshtein",
   "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
-  "pairs": [
+  "examples": [
     {
       "id": "D3",
       "num_matches": 3,
@@ -306,7 +337,7 @@ Here are my thoughts on this structure so far:
   "config": "base",
   "alignment": "error_align",
   "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
-  "pairs": [
+  "examples": [
     {
       "id": "D3",
       "num_matches": 3,

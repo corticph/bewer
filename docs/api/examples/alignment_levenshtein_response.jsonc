@@ -8,7 +8,7 @@
     "tokenization": "default",
     "normalization": "default"
   },
-  "pairs": [
+  "examples": [
     {
       "id": "D3",
       "num_matches": 3,

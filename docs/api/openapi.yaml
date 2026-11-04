@@ -7,7 +7,7 @@ info:
     url: https://spdx.org/licenses/MIT.html
   description: >
     REST API for BeWER (Beyond Word Error Rate): configurable ASR metric
-    computation and string alignment over reference/hypothesis pairs.
+    computation and string alignment over reference/hypothesis examples.
 
     Layering: `config` names a registered BewerConfig preset (the namespace that
     maps pipeline stage names to implementations, and that owns vocabularies);
@@ -47,7 +47,7 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
     post:
       operationId: computeMetrics
-      summary: Compute configured metrics over reference/hypothesis pairs
+      summary: Compute configured metrics over reference/hypothesis examples
       requestBody:
         required: true
         content:
@@ -55,7 +55,7 @@ paths:
             schema: { $ref: "#/components/schemas/MetricsRequest" }
       responses:
         "200":
-          description: Aggregated (and optionally per-pair) metric results
+          description: Aggregated and per-example metric results
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MetricsResponse" }
@@ -75,7 +75,7 @@ paths:
   /alignment:
     post:
       operationId: computeAlignment
-      summary: Compute a string alignment for reference/hypothesis pairs
+      summary: Compute a string alignment for reference/hypothesis examples
       requestBody:
         required: true
         content:
@@ -195,7 +195,7 @@ components:
                 type: string
                 description: RFC 6901 JSON pointer to the offending request element, e.g. "/metrics/2/params/vocabulary".
 
-    Pair:
+    Example:
       type: object
       required: [reference, hypothesis]
       properties:
@@ -268,7 +268,7 @@ components:
         deliberate: two specs of the same type and params can differ in
         pipeline or alignment (e.g. wer under two tokenizations) and an
         auto-derived id could not tell them apart. Metrics are the axes of the
-        report (labeled by id); pairs are its rows (positionally joined).
+        report (labeled by id); examples are its rows (positionally joined).
       oneOf:
         - $ref: "#/components/schemas/WerSpec"
         - $ref: "#/components/schemas/CerSpec"
@@ -348,7 +348,7 @@ components:
 
     InsertionRateSpec:
       description: >
-        Insertion rate aggregated over pairs (insertions / reference tokens).
+        Insertion rate aggregated over examples (insertions / reference tokens).
         Unlike wer/cer, the envelope `alignment` field is functional here: it is
         a registry parameter selecting the insertion-counting backend
         (levenshtein or error_align).
@@ -369,7 +369,7 @@ components:
 
     ExampleInsertionRateSpec:
       description: >
-        Fraction of pairs containing at least one qualifying insertion run.
+        Fraction of examples containing at least one qualifying insertion run.
         The envelope `alignment` field is functional here: it is a registry
         parameter selecting the insertion-counting backend (levenshtein or
         error_align).
@@ -519,7 +519,7 @@ components:
     LevenshteinSpec:
       description: >
         Token-level Levenshtein alignment itself. No aggregate main value;
-        per-pair results carry the alignment ops and counts.
+        per-example results carry the alignment ops and counts.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
@@ -555,7 +555,7 @@ components:
         The fully resolved metric configuration - the request MetricSpec shape
         with every default applied, including a `params` object with all
         type-specific parameters resolved. Echoed in the response `metrics`
-        array, in each `aggregate[i]`, and in each `pairs[].metrics[i]`.
+        array, in each `aggregate[i]`, and in each `examples[].metrics[i]`.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
@@ -690,16 +690,16 @@ components:
 
     MetricsRequest:
       type: object
-      required: [pairs, metrics]
+      required: [examples, metrics]
       properties:
         config:
           type: string
           default: base
           description: Registered config preset ("base", "en", "da", "de", "fr"). Resolves pipeline stage names and owns vocabularies.
-        pairs:
+        examples:
           type: array
           minItems: 1
-          items: { $ref: "#/components/schemas/Pair" }
+          items: { $ref: "#/components/schemas/Example" }
         metrics:
           type: array
           minItems: 1
@@ -708,15 +708,15 @@ components:
           type: object
           additionalProperties: { $ref: "#/components/schemas/VocabularyDefinition" }
           description: Request-scoped vocabularies, referenced by name from metrics. Built-in vocabularies (GET /vocabularies) need no definition.
-        return_pairs:
+        return_examples:
           type: boolean
           default: false
-          description: Include per-pair metric results. Large; opt-in.
+          description: Include per-example metric results (the `per_example` array). Large; opt-in.
         return_alignments:
           type: boolean
           default: false
           description: >
-            Include per-pair alignments (pairs[i].alignments). One alignment per
+            Include per-example alignments (per_example[i].alignments). One alignment per
             distinct (alignment, pipeline) combination used by the requested
             metrics; keyed by alignment name, suffixed
             "@<standardization>:<tokenization>:<normalization>" on collision.
@@ -735,9 +735,9 @@ components:
           type: array
           description: One aggregate result per requested metric, in request order. Join to the request by `id`.
           items: { $ref: "#/components/schemas/MetricResult" }
-        pairs:
+        per_example:
           type: array
-          description: Present only when return_pairs is true.
+          description: Present only when return_examples is true. The per-example view of the results; `aggregate` is the corpus-level view.
           items:
             type: object
             required: [id, metrics]
@@ -753,14 +753,14 @@ components:
 
     AlignmentRequest:
       type: object
-      required: [pairs, alignment]
+      required: [examples, alignment]
       properties:
         config: { type: string, default: base, description: Registered config preset; resolves the pipeline stage names below. }
         alignment: { $ref: "#/components/schemas/AlignmentSelector" }
-        pairs:
+        examples:
           type: array
           minItems: 1
-          items: { $ref: "#/components/schemas/Pair" }
+          items: { $ref: "#/components/schemas/Example" }
         pipeline: { $ref: "#/components/schemas/PipelineOverride" }
         return_ops:
           type: boolean
@@ -769,7 +769,7 @@ components:
 
     AlignmentResponse:
       type: object
-      required: [config, alignment, pipeline, pairs]
+      required: [config, alignment, pipeline, examples]
       properties:
         config: { type: string }
         alignment: { $ref: "#/components/schemas/AlignmentSelector" }
@@ -779,7 +779,7 @@ components:
             standardization: { type: string }
             tokenization: { type: string }
             normalization: { type: string }
-        pairs:
+        examples:
           type: array
           items:
             type: object

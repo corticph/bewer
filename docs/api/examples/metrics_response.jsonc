@@ -49,7 +49,7 @@
       "values": { "num_insertions": 1, "ref_length": 11 }
     }
   ],
-  "pairs": [ // present because return_pairs=true
+  "per_example": [ // present because return_examples=true
     {
       "id": "D3",
       "metrics": [

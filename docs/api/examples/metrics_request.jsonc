@@ -2,7 +2,7 @@
 // All response values computed live against config "base".
 {
   "config": "base",                      // pipeline+vocabulary namespace; default "base"
-  "pairs": [
+  "examples": [
     { "id": "D3", "reference": "the patient has a dry cough today", "hypothesis": "the patient has a dry cough to day" },
     { "id": "D4", "reference": "prescribe aspirin 500 mg",            "hypothesis": "prescribe aspirin 500mg" }
   ],
@@ -15,6 +15,6 @@
     { "type": "insertion_rate", "id": "insertion_rate", "params": {} }
   ],
   "vocabularies": { "drugs": { "terms": ["aspirin", "ibuprofen"] } },
-  "return_pairs": true,
+  "return_examples": true,
   "return_alignments": true
 }
