@@ -265,6 +265,7 @@ components:
     InsertionRateSpec:
       description: >
         Insertion rate aggregated over examples (insertions / reference tokens).
+        values: num_insertions, ref_length.
         Unlike wer/cer, params.alignment is functional here: it is
         a registry parameter selecting the insertion-counting backend
         (levenshtein or error_align).
@@ -286,6 +287,7 @@ components:
     ExampleInsertionRateSpec:
       description: >
         Fraction of examples containing at least one qualifying insertion run.
+        values: num_examples_with_insertions, num_examples.
         params.alignment is functional here: it is a registry
         parameter selecting the insertion-counting backend (levenshtein or
         error_align).
@@ -301,7 +303,11 @@ components:
       required: [type]
 
     BuwSpec:
-      description: WER restricted to vocabulary ("b_wer") or out-of-vocabulary ("u_wer") tokens (Le et al. 2021 protocol).
+      description: >
+        WER restricted to vocabulary ("b_wer") or out-of-vocabulary ("u_wer")
+        tokens (Le et al. 2021 protocol). values: num_biased_edits and
+        num_biased_ref_tokens (b_wer), num_unbiased_edits and
+        num_unbiased_ref_tokens (u_wer).
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
@@ -334,7 +340,13 @@ components:
             the F-score beta), keyterm_error_rate -> kter,
             keyterm_relaxed_recall -> rktr (params.threshold),
             keyterm_false_positive_rate -> ktfpr (partial_credit must be
-            true), keyterm_cer -> ktcer.
+            true), keyterm_cer -> ktcer. values per type: keyterm_recall
+            {num_matches, num_ref_terms}; keyterm_precision {num_matches,
+            num_false_positives}; keyterm_fscore {}; keyterm_error_rate
+            {num_errors, num_key_terms}; keyterm_relaxed_recall
+            {num_relaxed_matches, num_ref_terms}; keyterm_false_positive_rate
+            {num_fp, num_ref_tokens}; keyterm_cer {num_char_edits,
+            ref_chars}.
         params:
           type: object
           required: [vocabulary]
@@ -385,7 +397,9 @@ components:
       required: [type]
 
     SummarySpec:
-      description: Corpus counts (no main value).
+      description: >
+        Corpus counts (no main value). values: num_examples, num_ref_words,
+        num_ref_chars, num_hyp_words, num_hyp_chars.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
@@ -434,15 +448,19 @@ components:
             (summary).
         values:
           type: object
-          additionalProperties: true
+          additionalProperties:
+            type: [number, boolean]
           description: >
             All auxiliary named values; always present, may be empty (e.g.
             keyterm_fscore, whose registry metric has no auxiliaries).
-            e.g. wer: {"num_edits": 4, "ref_length": 11}; summary:
-            {"num_examples", "num_ref_words", "num_ref_chars",
-            "num_hyp_words", "num_hyp_chars"}. Names follow the registry,
-            except documented API-side renames: keyterm_precision's num_fp
-            is exposed as num_false_positives.
+            Property names are defined per metric type: enumerate them via
+            GET /metrics (other_values) for the metric referenced by
+            metric_id. e.g. wer: {"num_edits": 4, "ref_length": 11};
+            summary: {"num_examples", "num_ref_words", ...}. Names follow
+            the registry, except documented API-side renames:
+            keyterm_precision's num_fp is exposed as num_false_positives.
+            Values are numbers (counts/rates); example_insertion_rate's
+            has_insertions is the one boolean-valued auxiliary.
         confidence_interval:
           allOf:
             - $ref: "#/components/schemas/ConfidenceInterval"
@@ -483,8 +501,7 @@ components:
           description: >
             Aggregated metrics over all examples. The primary response value
             for /metrics. Keyed by aggregation mode; "micro" sums counts and
-            recomputes rates. The object (rather than a bare list) is for
-            extensibility to further aggregation modes.
+            recomputes rates.
           required: [micro]
           properties:
             micro:
