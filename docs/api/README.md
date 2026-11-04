@@ -191,6 +191,8 @@ docs/api/
 └── examples/
     ├── metrics_request.jsonc              # maximal request (vocab, keyterm family, CI)
     ├── metrics_response.jsonc             # real values, registry-verified
+    #                                        both: hand-formatted JSONC - one key per
+    #                                        line, 2-space indent, // comments
     ├── evaluate-metrics-shape.md         # design notes (not API documentation)
     └── inactive/                          # examples for endpoints pending reintroduction
         ├── alignment_levenshtein_request.jsonc
