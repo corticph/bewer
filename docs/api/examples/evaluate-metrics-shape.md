@@ -190,11 +190,9 @@ Maximal - covering most of the available configuration options for the `/metrics
       "metrics": [  // list of fully resolved metrics for this pair
         {
           "name": "wer",
-          "values": {
-            "wer": 0.25,
-            "num_edits": 3,
-            "ref_length": 12
-          }
+          "value": 0.25,
+          "num_edits": 3,
+          "ref_length": 12
         },
         {
           "name": "cer",

@@ -579,7 +579,9 @@ components:
       allOf:
         - $ref: "#/components/schemas/ResolvedMetric"
       type: object
+      required: [index]
       properties:
+        index: { $ref: "#/components/schemas/MetricResultIndex" }
         value:
           type: [number, "null"]
           description: >
@@ -601,8 +603,9 @@ components:
       allOf:
         - $ref: "#/components/schemas/ResolvedMetric"
       type: object
-      required: [recall, precision, f1]
+      required: [index, recall, precision, f1]
       properties:
+        index: { $ref: "#/components/schemas/MetricResultIndex" }
         recall:
           type: object
           required: [value, num_matches, num_ref_terms]
@@ -656,6 +659,14 @@ components:
             metrics; keyed by alignment name, suffixed
             "@<standardization>:<tokenization>:<normalization>" on collision.
             Large; opt-in.
+
+    MetricResultIndex:
+      type: integer
+      minimum: 0
+      description: >
+        Position of the metric in the request's metrics array. Echoed so the
+        request-to-result correspondence is explicit and client-verifiable,
+        independent of name defaults.
 
     MetricsResponse:
       type: object
