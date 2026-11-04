@@ -130,6 +130,17 @@ PYEOF
 
 Expected: `FAILED: none`. The count varies with the request; a failure names the exact field that drifted. Fix the *example* (or the spec) — never the check.
 
+### Bundle freshness guard
+
+The rendered bundle (`docs/api/api-docs.html`, gitignored) must not be older than the spec:
+
+```bash
+[ docs/api/openapi.yaml -nt docs/api/api-docs.html ] \
+  || { echo "STALE BUNDLE: run make docs"; exit 1; }
+```
+
+Run it alongside lint in step 2; a failure means the bundle doesn't reflect the committed spec.
+
 When the verification environment breaks (fresh venvs without `bewer`), run from the **main checkout**, not a worktree: `poetry run` resolves the project and its installed package there.
 
 ## Render the docs
@@ -166,7 +177,7 @@ What Prism is for: request validation against the schema (live 422 with a JSON p
 1. Edit `openapi.yaml` (and the example files if the contract changed).
 2. `npx @redocly/cli lint docs/api/openapi.yaml` — must pass with only the known waiver.
 3. Run the verification script — must print `FAILED: none`.
-4. `make docs` to refresh `docs/api/api-docs.html` — the rendered bundle must track the spec; never commit a stale bundle.
+4. `make docs` to refresh `docs/api/api-docs.html` — the rendered bundle must track the spec. The bundle is gitignored, so staleness is invisible to git; this step is guarded by the freshness check below.
 5. `prism mock` for interactive shape checks if wanted.
 6. Commit spec and examples together; the examples are part of the contract.
 
