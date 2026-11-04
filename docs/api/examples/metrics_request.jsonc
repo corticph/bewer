@@ -7,10 +7,12 @@
     { "id": "D4", "reference": "prescribe aspirin 500 mg",            "hypothesis": "prescribe aspirin 500mg" }
   ],
   "metrics": [
-    { "type": "wer", "confidence_interval": { "seed": 42 } },  // pipeline omitted -> registered default (default/default/default)
-    { "type": "cer" },
-    { "type": "keyterms", "vocabulary": "drugs" },             // kt-family: tokenization defaults to "key_term"
-    { "type": "insertion_rate" }
+    // pipeline omitted -> registered default (default/default/default)
+    { "type": "wer", "confidence_interval": { "seed": 42 }, "params": {} },
+    { "type": "cer", "params": {} },
+    // kt-family: tokenization defaults to "key_term"
+    { "type": "keyterms", "params": { "vocabulary": "drugs" } },
+    { "type": "insertion_rate", "params": {} }
   ],
   "vocabularies": { "drugs": { "terms": ["aspirin", "ibuprofen"] } },
   "return_pairs": true,

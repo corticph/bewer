@@ -4,7 +4,11 @@
   "config": "base",
   "alignment": "levenshtein",
   "pairs": [
-    { "id": "D3", "reference": "it is a dry cough today", "hypothesis": "its a dry cough to day" }
+    {
+      "id": "D3",
+      "reference": "it is a dry cough today",
+      "hypothesis": "its a dry cough to day"
+    }
   ]
   // "pipeline": { "tokenization": "with_punctuation" },  // optional partial override
   // "return_ops": true                                    // default true
