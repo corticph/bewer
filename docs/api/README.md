@@ -207,5 +207,7 @@ What Prism is for: request validation against the schema (live 422 with a JSON p
 
 ## TODO
 
-1. Add POST /alignment endpoint to compute alignments between reference and hypothesis examples.
-2. Add GET /alignment endpoint to retrieve metadata on available alignments algorithms.
+1. [x] Add `return_metrics_per_example` flag to control whether per-example metrics are included in the response for POST /metrics.
+2. Add `return_alignments` flag to control whether per-metric, per-example alignment details are included in the response for POST /metrics.
+3. Add POST /alignment endpoint to compute alignments between reference and hypothesis examples.
+4. Add GET /alignment endpoint to retrieve metadata on available alignments algorithms.
