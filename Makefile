@@ -46,3 +46,12 @@ update-baselines:  ## Regenerate metric baselines after a sanctioned change (exp
 clean:  ## Clean up the project directory removing __pycache__, .coverage, test results, etc.
 	find . -type d -name "__pycache__" | xargs rm -rf {};
 	rm -rf coverage.xml test-output.xml test-results.xml htmlcov .pytest_cache .ruff_cache
+
+.PHONY: docs
+docs:  ## Generate the project documentation.
+	npx @redocly/cli build-docs docs/api/openapi.yaml -o docs/api/api-docs.html
+
+.PHONY: run_docs
+run_docs:  docs ## Run the documentation build and mock server.
+	open docs/api/api-docs.html
+	npx @stoplight/prism-cli mock -p 4013 docs/api/openapi.yaml

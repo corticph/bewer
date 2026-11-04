@@ -155,3 +155,6 @@ TODO.md
 
 # Magic Context plugin
 .cortexkit/
+
+# generated API docs bundle
+docs/api/api-docs.html
