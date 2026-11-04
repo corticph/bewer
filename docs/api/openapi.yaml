@@ -145,17 +145,9 @@ components:
           type: boolean
           default: false
           description: >
-            If true, the response includes the per_example array: one flat
-            row per (example, metric) pair, with that pair's computed values.
-            Large; opt-in.
-        return_alignments:
-          type: boolean
-          default: false
-          description: >
-            If true, and return_metrics_per_example is also true, each
-            per_example row gains an alignments map: the alignment(s) that
-            metric used for that example, keyed by algorithm name. Large;
-            opt-in. Ignored when return_metrics_per_example is false.
+            If true, the response includes the per_example array: one
+            element per request example with that example's per-metric
+            results. Large; opt-in.
 
     MetricsResponse:
       type: object
@@ -202,17 +194,9 @@ components:
           items: { $ref: "#/components/schemas/PerExampleMetricResult" }
 
     PerExampleMetricResult:
+      description: The lean MetricResult shape per (example, metric) pair.
       allOf:
         - $ref: "#/components/schemas/MetricResult"
-      type: object
-      properties:
-        alignments:
-          type: object
-          additionalProperties: { $ref: "#/components/schemas/AlignmentResult" }
-          description: >
-            Present only when return_alignments is true. The alignments this
-            metric used for this example, keyed by algorithm name
-            (levenshtein | error_align).
 
     MetricSpec:
       description: >
@@ -572,26 +556,6 @@ components:
       anyOf:
         - required: [terms]
         - required: [vocabulary_ids]
-
-    AlignmentResult:
-      type: object
-      description: One computed alignment for a single example.
-      required: [algorithm, standardization, tokenization, normalization, ops, num_matches, num_substitutions, num_insertions, num_deletions, num_edits]
-      properties:
-        algorithm:
-          type: string
-          enum: [levenshtein, error_align]
-        standardization: { type: string, description: Resolved standardizer stage used. }
-        tokenization: { type: string, description: Resolved tokenizer stage used. }
-        normalization: { type: string, description: Resolved normalizer stage used. }
-        ops:
-          type: array
-          items: { $ref: "#/components/schemas/Op" }
-        num_matches: { type: integer }
-        num_substitutions: { type: integer }
-        num_insertions: { type: integer }
-        num_deletions: { type: integer }
-        num_edits: { type: integer }
 
     Op:
       type: object

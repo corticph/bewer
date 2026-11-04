@@ -66,6 +66,5 @@
       ]
     }
   },
-  "return_metrics_per_example": true, // include per_example rows
-  "return_alignments": true // include per-row alignments (requires return_metrics_per_example)
+  "return_metrics_per_example": true // include per_example
 }
