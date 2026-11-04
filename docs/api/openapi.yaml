@@ -45,7 +45,7 @@ paths:
               examples:
                 catalog:
                   summary: Three representative registry entries
-                  externalValue: examples/metrics_catalog_response.jsonc
+                  externalValue: examples/get_metrics_response.jsonc
         "500":
           description: Internal error
           content:

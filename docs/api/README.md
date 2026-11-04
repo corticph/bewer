@@ -32,7 +32,7 @@ A clean run ends with `Woohoo! Your API description is valid.` The spec currentl
 
 ## Verify the examples
 
-The example files are hand-written but every value in them must equal live BeWER computation. The verification script (kept in this README, not a committed script) re-computes all values and diffs against `examples/metrics_response.jsonc`:
+The example files are hand-written but every value in them must equal live BeWER computation. The verification script (kept in this README, not a committed script) re-computes all values and diffs against `examples/post_metrics_response.jsonc`:
 
 ```bash
 poetry run python - <<'PYEOF'
@@ -58,8 +58,8 @@ def strip_comments(text):
     return "\n".join(out)
 
 d = pathlib.Path("docs/api/examples")
-req = json.loads(strip_comments((d / "metrics_request.jsonc").read_text()))
-resp = json.loads(strip_comments((d / "metrics_response.jsonc").read_text()))
+req = json.loads(strip_comments((d / "post_metrics_request.jsonc").read_text()))
+resp = json.loads(strip_comments((d / "post_metrics_response.jsonc").read_text()))
 
 from bewer.core.dataset import Dataset
 from bewer.key_term.vocabulary import Vocabulary
@@ -189,9 +189,9 @@ docs/api/
 ├── openapi.yaml                           # canonical spec (POST /metrics + GET catalog)
 ├── api-docs.html                          # generated bundle (gitignored; make docs)
 └── examples/
-    ├── metrics_request.jsonc              # maximal request (vocab, keyterm family, CI)
-    ├── metrics_catalog_response.jsonc     # GET /metrics catalog entries (registry-verified)
-    ├── metrics_response.jsonc             # real values, registry-verified
+    ├── post_metrics_request.jsonc         # maximal request (vocab, keyterm family, CI)
+    ├── get_metrics_response.jsonc         # GET /metrics catalog entries (registry-verified)
+    ├── post_metrics_response.jsonc        # real values, registry-verified
     #                                        both: hand-formatted JSONC - one key per
     #                                        line, 2-space indent, // comments
     ├── evaluate-metrics-shape.md         # design notes (not API documentation)
