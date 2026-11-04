@@ -531,7 +531,9 @@ components:
             Client-assigned identifier, echoed in the response's
             per_example[].example_id. Must be unique within a request.
             When omitted, the server assigns the request ordinal ("0",
-            "1", ...).
+            "1", ...). Note: examples with and without client ids may
+            coexist in one request, so example_id values may mix both
+            schemes - treat them as opaque join keys.
         reference: { type: string }
         hypothesis: { type: string }
 
