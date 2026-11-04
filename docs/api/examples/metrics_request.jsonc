@@ -1,20 +1,69 @@
 // Example: POST /v1/metrics
 // All response values computed live against config "base".
 {
-  "config": "base",                      // pipeline+vocabulary namespace; default "base"
+  "config": "base", // pipeline+vocabulary namespace; default "base"
   "examples": [
-    { "id": "D3", "reference": "the patient has a dry cough today", "hypothesis": "the patient has a dry cough to day" },
-    { "id": "D4", "reference": "prescribe aspirin 500 mg",           "hypothesis": "prescribe aspirin 500mg" }
+    {
+      "id": "D3",
+      "reference": "the patient has a dry cough today",
+      "hypothesis": "the patient has a dry cough to day"
+    },
+    {
+      "id": "D4",
+      "reference": "prescribe aspirin 500 mg",
+      "hypothesis": "prescribe aspirin 500mg"
+    }
   ],
   "metrics": [
     // params omitted -> per-type registered defaults (default/default/default)
-    { "metric_id": "wer", "type": "wer", "params": { "confidence_interval": { "seed": 42 } } },
-    { "metric_id": "cer", "type": "cer", "params": {} },
+    {
+      "metric_id": "wer",
+      "type": "wer",
+      "params": {
+        "confidence_interval": {
+          "seed": 42
+        }
+      }
+    },
+    {
+      "metric_id": "cer",
+      "type": "cer",
+      "params": {}
+    },
     // keyterm family: tokenization defaults to "key_term"
-    { "metric_id": "keyterm_recall:drugs", "type": "keyterm_recall", "params": { "vocabulary": "drugs" } },
-    { "metric_id": "keyterm_precision:drugs", "type": "keyterm_precision", "params": { "vocabulary": "drugs" } },
-    { "metric_id": "keyterm_fscore:drugs", "type": "keyterm_fscore", "params": { "vocabulary": "drugs" } },
-    { "metric_id": "insertion_rate", "type": "insertion_rate", "params": {} }
+    {
+      "metric_id": "keyterm_recall:drugs",
+      "type": "keyterm_recall",
+      "params": {
+        "vocabulary": "drugs"
+      }
+    },
+    {
+      "metric_id": "keyterm_precision:drugs",
+      "type": "keyterm_precision",
+      "params": {
+        "vocabulary": "drugs"
+      }
+    },
+    {
+      "metric_id": "keyterm_fscore:drugs",
+      "type": "keyterm_fscore",
+      "params": {
+        "vocabulary": "drugs"
+      }
+    },
+    {
+      "metric_id": "insertion_rate",
+      "type": "insertion_rate",
+      "params": {}
+    }
   ],
-  "vocabularies": { "drugs": { "terms": ["aspirin", "ibuprofen"] } }
+  "vocabularies": {
+    "drugs": {
+      "terms": [
+        "aspirin",
+        "ibuprofen"
+      ]
+    }
+  }
 }
