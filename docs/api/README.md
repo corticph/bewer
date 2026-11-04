@@ -190,6 +190,7 @@ docs/api/
 ├── api-docs.html                          # generated bundle (gitignored; make docs)
 └── examples/
     ├── metrics_request.jsonc              # maximal request (vocab, keyterm family, CI)
+    ├── metrics_catalog_response.jsonc     # GET /metrics catalog entries (registry-verified)
     ├── metrics_response.jsonc             # real values, registry-verified
     #                                        both: hand-formatted JSONC - one key per
     #                                        line, 2-space indent, // comments

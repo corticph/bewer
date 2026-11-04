@@ -42,6 +42,10 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/MetricTypeCatalogEntry" }
+              examples:
+                catalog:
+                  summary: Three representative registry entries
+                  externalValue: examples/metrics_catalog_response.jsonc
         "500":
           description: Internal error
           content:
@@ -409,12 +413,10 @@ components:
 
     MetricResult:
       description: >
-        Computed values for one metric. Lean: carries only the metric_id join
-        key plus value/values, not the resolved configuration - resolve
-        metric_id against the response's metrics[] array, which is always
-        present. The micro aggregate sums the counts and recomputes rates
-        from summed counts. Every metric type, keyterm family included, uses
-        this flat value/values shape.
+        Computed values for one metric. Resolve metric_id against the response's 
+        metrics[] array, which is always present. The micro aggregate sums the 
+        counts and recomputes rates from summed counts. Every metric type, keyterm 
+        family included, uses this flat value/values shape.
       type: object
       required: [metric_id, values]
       properties:

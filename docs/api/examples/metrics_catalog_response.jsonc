@@ -1,0 +1,86 @@
+// Example response: GET /v1/metrics (metric-type catalog)
+// Values generated live from the metric registry; three representative
+// entries shown out of the full catalog.
+[
+  {
+    "type": "wer",
+    "long_name": "Word Error Rate",
+    "description": "Word error rate (WER) is computed as the word-level edit distance between the reference and hypothesis texts, divided by the total number of words in the reference texts.",
+    "params": [
+      {
+        "name": "normalized",
+        "required": false,
+        "default": true
+      }
+    ],
+    "main_value": "value",  // registry attribute name of the main value
+    "other_values": ["num_edits", "ref_length"],
+    "default_standardization": "default",
+    "default_tokenization": "default",
+    "default_normalization": "default"
+  },
+  {
+    "type": "keyterm_recall",
+    "long_name": "Key-Term Recall",
+    "description": "Key term recall (KTR) is computed as TP / (TP + FN). When partial_credit=False (default, exact-match view), each key term occurrence is treated as a single unit: TP if every constituent token is correctly transcribed, FN otherwise. When partial_credit=True (partial-credit view), TP and FN are counted at the token-position level within key term spans, giving proportional credit for partially correct multi-token terms. KTR is the complement of KTER (Key-Term Error Rate): KTR = 1 - KTER.",
+    "params": [
+      {
+        "name": "vocabulary",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "normalized",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "allow_subset_matches",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "partial_credit",
+        "required": false,
+        "default": false
+      }
+    ],
+    "main_value": "value",
+    "other_values": ["num_matches", "num_ref_terms"],
+    "default_standardization": "default",
+    "default_tokenization": "key_term",  // keyterm family default tokenizer
+    "default_normalization": "default"
+  },
+  {
+    "type": "keyterm_false_positive_rate",
+    "long_name": "Key-Term False-Positive Rate",
+    "description": "Key term false-positive rate (KTFPR) measures spurious key term detections relative to the total number of reference tokens: FPR = FP^[+] / N_R, where FP^[+] is the number of mismatched token positions inside hypothesis key term occurrences and N_R is the total reference token count. Only defined for the partial-credit view (partial_credit=True): the exact-match view counts FP at the occurrence level, not the token-position level, so dividing by N_R has no principled interpretation.",
+    "params": [
+      {
+        "name": "vocabulary",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "normalized",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "allow_subset_matches",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "partial_credit",
+        "required": false,
+        "default": true  // must be true; the registry rejects false (422)
+      }
+    ],
+    "main_value": "value",
+    "other_values": ["num_fp", "num_ref_tokens"],  // registry names; results expose num_fp as num_false_positives only on keyterm_precision
+    "default_standardization": "default",
+    "default_tokenization": "key_term",
+    "default_normalization": "default"
+  }
+]
