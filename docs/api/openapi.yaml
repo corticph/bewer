@@ -129,28 +129,6 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
 
-  /vocabularies:
-    get:
-      operationId: listBuiltinVocabularies
-      summary: Built-in vocabulary names usable without defining them in a request
-      responses:
-        "200":
-          description: Built-in vocabularies
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    name: { type: string, examples: ["orthographically_complex_terms"] }
-                    source: { type: string, enum: ["extractor"], description: "Auto-extracted from reference texts at dataset construction" }
-        "500":
-          description: Internal error
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Problem" }
-
 components:
   schemas:
     Problem:
@@ -713,7 +691,7 @@ components:
         vocabularies:
           type: object
           additionalProperties: { $ref: "#/components/schemas/VocabularyDefinition" }
-          description: Request-scoped vocabularies, referenced by name from metrics. Built-in vocabularies (GET /vocabularies) need no definition.
+          description: Request-scoped vocabularies, referenced by name from metrics. The config's built-in vocabularies (e.g. orthographically_complex_terms under base) need no definition; the vocabulary catalog itself is owned by a separate service.
         return_examples:
           type: boolean
           default: false
