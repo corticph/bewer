@@ -219,7 +219,7 @@ components:
         params:
           type: object
           properties:
-            normalized:
+            normalized: &normalized
               type: boolean
               default: true
               description: true = distance over normalized tokens; false = over standardized tokens only (normalization stage bypassed).
@@ -233,7 +233,7 @@ components:
         params:
           type: object
           properties:
-            normalized: { type: boolean, default: true }
+            normalized: *normalized
       required: [type]
 
     PerSpec:
@@ -248,7 +248,7 @@ components:
         params:
           type: object
           properties:
-            normalized: { type: boolean, default: true }
+            normalized: *normalized
             punct_chars:
               type: array
               items: { type: string }
@@ -270,12 +270,12 @@ components:
         params:
           type: object
           properties:
-            min_run_length:
+            min_run_length: &min_run_length
               type: integer
               minimum: 1
               default: 1
               description: Only count contiguous insertion runs of at least this length. >= 2 isolates burst hallucinations.
-            normalized: { type: boolean, default: true }
+            normalized: *normalized
       required: [type]
 
     ExampleInsertionRateSpec:
@@ -292,8 +292,8 @@ components:
         params:
           type: object
           properties:
-            min_run_length: { type: integer, minimum: 1, default: 1 }
-            normalized: { type: boolean, default: true }
+            min_run_length: *min_run_length
+            normalized: *normalized
       required: [type]
 
     BuwSpec:
@@ -310,8 +310,15 @@ components:
           type: object
           required: [vocabulary]
           properties:
-            vocabulary: { type: string }
-            normalized: { type: boolean, default: true }
+            vocabulary: &vocabulary
+              type: string
+              description: >
+                Vocabulary name: defined in the request's vocabularies, or
+                config-owned (e.g. orthographically_complex_terms). A name matching
+                a built-in extractor (orthographically_complex) implicitly uses that
+                extractor: terms are auto-extracted from the reference texts
+                (acronyms, alphanumerics, hyphen compounds).
+            normalized: *normalized
       required: [type]
 
     KeytermMetricSpec:
@@ -345,20 +352,23 @@ components:
           type: object
           required: [vocabulary]
           properties:
-            vocabulary: { type: string, description: "Vocabulary name: defined in the request's vocabularies, or config-owned (e.g. orthographically_complex_terms). A name matching a built-in extractor (orthographically_complex) implicitly uses that extractor: terms are auto-extracted from the reference texts (acronyms, alphanumerics, hyphen compounds)." }
-            normalized: { type: boolean, default: true }
-            allow_subset_matches:
+            vocabulary: *vocabulary
+            normalized: *normalized
+            allow_subset_matches: &allow_subset_matches
               type: boolean
               default: false
               description: Allow a key term to match a subset span of a longer token.
-            partial_credit:
+            partial_credit: &partial_credit
               type: boolean
               default: false
               description: >
                 Credit partially correct term matches. Must be true for
                 keyterm_false_positive_rate (the registry rejects false;
                 a request with false returns 422 invalid_parameter).
-            beta: { type: number, default: 1.0, description: F-score beta (keyterm_fscore only). }
+            beta: &beta
+              type: number
+              default: 1.0
+              description: F-score beta (keyterm_fscore only).
             threshold:
               type: number
               default: 0.0
@@ -383,11 +393,19 @@ components:
         params:
           type: object
           properties:
-            vocabulary: { type: string, default: orthographically_complex_terms }
-            normalized: { type: boolean, default: true }
-            allow_subset_matches: { type: boolean, default: false }
-            partial_credit: { type: boolean, default: false }
-            beta: { type: number, default: 1.0, description: fscore only. }
+            vocabulary:
+              type: string
+              default: orthographically_complex_terms
+              description: >
+                Vocabulary name: defined in the request's vocabularies, or
+                config-owned (e.g. orthographically_complex_terms). A name matching
+                a built-in extractor (orthographically_complex) implicitly uses that
+                extractor: terms are auto-extracted from the reference texts
+                (acronyms, alphanumerics, hyphen compounds).
+            normalized: *normalized
+            allow_subset_matches: *allow_subset_matches
+            partial_credit: *partial_credit
+            beta: *beta
       required: [type]
 
     SummarySpec:
