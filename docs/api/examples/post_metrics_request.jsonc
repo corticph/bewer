@@ -66,5 +66,6 @@
       ]
     }
   },
-  "return_metrics_per_example": true // include per_example
+  "return_metrics_per_example": true, // include per_example
+  "return_alignments": true // include deduplicated alignments per example (requires return_metrics_per_example)
 }

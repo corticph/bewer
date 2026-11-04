@@ -148,6 +148,15 @@ components:
             If true, the response includes the per_example array: one
             element per request example with that example's per-metric
             results. Large; opt-in.
+        return_alignments:
+          type: boolean
+          default: false
+          description: >
+            If true, and return_metrics_per_example is also true, each
+            per_example element gains an alignments map: one entry per
+            DISTINCT alignment computed for that example (not per metric -
+            metrics sharing the same alignment config reference the same
+            entry). Requires return_metrics_per_example. Large; opt-in.
 
     MetricsResponse:
       type: object
@@ -191,7 +200,89 @@ components:
           description: >
             One lean result per requested metric, in request metric order.
             Join by metric_id; resolve configs via the response's metrics[].
-          items: { $ref: "#/components/schemas/MetricResult" }
+            Each metric whose config uses an alignment carries an
+            `alignment` key referencing this element's alignments map;
+            metrics sharing the same alignment config reference the same
+            key. Metrics without alignment (keyterm family) omit it.
+          items: { $ref: "#/components/schemas/PerExampleMetricAlignmentRef" }
+        alignments:
+          type: object
+          description: >
+            Present only when return_alignments is true. One entry per
+            DISTINCT alignment computed for this example, deduplicated across
+            metrics: alignments are identified by their full config
+            (algorithm + pipeline stages), so N metrics may share 1..N
+            entries. Keys are deterministic:
+            "<algorithm>@<standardization>:<tokenization>:<normalization>"
+            of the resolved metric params.
+          additionalProperties: { $ref: "#/components/schemas/AlignmentResult" }
+
+    PerExampleMetricAlignmentRef:
+      description: >
+        The lean MetricResult, plus the alignment reference used by this
+        metric for this example.
+      allOf:
+        - $ref: "#/components/schemas/MetricResult"
+      type: object
+      properties:
+        alignment:
+          type: string
+          description: >
+            Key into the enclosing per_example element's alignments map:
+            "<algorithm>@<standardization>:<tokenization>:<normalization>"
+            of this metric's resolved alignment config. Present only when
+            return_alignments is true and the metric uses an alignment.
+
+    AlignmentResult:
+      type: object
+      description: One computed alignment for a single example.
+      required: [algorithm, standardization, tokenization, normalization, ops, num_matches, num_substitutions, num_insertions, num_deletions, num_edits]
+      properties:
+        algorithm:
+          type: string
+          enum: [levenshtein, error_align]
+        standardization: { type: string, description: Resolved standardizer stage used. }
+        tokenization: { type: string, description: Resolved tokenizer stage used. }
+        normalization: { type: string, description: Resolved normalizer stage used. }
+        ops:
+          type: array
+          items: { $ref: "#/components/schemas/Op" }
+        num_matches: { type: integer }
+        num_substitutions: { type: integer }
+        num_insertions: { type: integer }
+        num_deletions: { type: integer }
+        num_edits: { type: integer }
+
+    Op:
+      type: object
+      description: One alignment operation (as serialized by Op.to_dict()).
+      required: [type]
+      properties:
+        type: { type: string, enum: [MATCH, INSERT, DELETE, SUBSTITUTE] }
+        ref:
+          type: [string, "null"]
+          description: Reference token (or fragment, for error_align). Null for INSERT.
+        hyp:
+          type: [string, "null"]
+          description: Hypothesis token (or fragment). Null for DELETE.
+        ref_token_idx: { type: [integer, "null"], description: "Token index in the reference; null when the op consumes no reference token." }
+        hyp_token_idx: { type: [integer, "null"], description: "Token index in the hypothesis; null when the op consumes no hypothesis token (always null for error_align)." }
+        ref_span:
+          type: [array, "null"]
+          items: { type: integer }
+          minItems: 2
+          maxItems: 2
+          description: "[start, stop) character span into the standardized reference."
+        hyp_span:
+          type: [array, "null"]
+          items: { type: integer }
+          minItems: 2
+          maxItems: 2
+          description: "[start, stop) character span into the standardized hypothesis."
+        hyp_left_partial: { type: boolean, description: Hypothesis fragment cropped on the left. }
+        hyp_right_partial: { type: boolean }
+        ref_left_partial: { type: boolean }
+        ref_right_partial: { type: boolean }
 
     MetricSpec:
       description: >
