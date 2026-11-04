@@ -8,7 +8,7 @@ Single compute endpoint, `POST /metrics` (plus `GET /metrics` for the metric-typ
 
 Response: `metrics[]` (fully resolved configurations) and `aggregated.micro[]` (lean results: `metric_id` + `value` + `values` — always present, possibly empty — plus `confidence_interval` when requested). Results carry no config; resolve `metric_id` against `metrics[]`. Errors are RFC 7807 `application/problem+json` (400 malformed, 422 semantic).
 
-Keyterm metrics are flat first-class types (`keyterm_recall`, `keyterm_precision`, `keyterm_fscore`, `keyterm_error_rate`, `keyterm_relaxed_recall`, `keyterm_false_positive_rate`, `keyterm_cer`, plus the `orthographically_complex_term_*` variants) — no composite result objects.
+Keyterm metrics are flat first-class types (`keyterm_recall`, `keyterm_precision`, `keyterm_fscore`, `keyterm_error_rate`, `keyterm_relaxed_recall`, `keyterm_false_positive_rate`, `keyterm_cer`) — no composite result objects. Orthographically-complex term metrics are regular keyterm metrics with the `orthographically_complex_terms` vocabulary plus the `orthographically_complex_term` tokenizer and `cased` normalizer overrides.
 
 ## Tools
 

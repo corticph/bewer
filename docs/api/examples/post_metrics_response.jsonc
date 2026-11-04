@@ -7,7 +7,7 @@
       "metric_id": "wer",
       "type": "wer",
       "params": {
-        "alignment": "levenshtein",
+        "alignment": { "algorithm": "levenshtein" },
         "confidence_interval": {
           "level": 0.95,
           "num_samples": 1000,
@@ -23,7 +23,7 @@
       "metric_id": "cer",
       "type": "cer",
       "params": {
-        "alignment": "levenshtein",
+        "alignment": { "algorithm": "levenshtein" },
         "standardization": "default",
         "tokenization": "default",
         "normalization": "default",
@@ -74,7 +74,7 @@
       "metric_id": "insertion_rate",
       "type": "insertion_rate",
       "params": {
-        "alignment": "levenshtein",
+        "alignment": { "algorithm": "levenshtein" },
         "standardization": "default",
         "tokenization": "default",
         "normalization": "default",

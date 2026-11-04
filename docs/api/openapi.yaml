@@ -202,7 +202,7 @@ components:
         params:
           type: object
           properties:
-            alignment: { $ref: "#/components/schemas/AlignmentSelector" }
+            alignment: { $ref: "#/components/schemas/AlignmentDefinition" }
             confidence_interval: { $ref: "#/components/schemas/ConfidenceIntervalRequest" }
             standardization: { type: string, description: Standardizer stage name from the request's config. Omitted -> per-type registered default. }
             tokenization: { type: string, description: Tokenizer stage name from the request's config. Omitted -> per-type registered default. }
@@ -519,15 +519,22 @@ components:
         - required: [terms]
         - required: [vocabulary_ids]
 
-    AlignmentSelector:
-      type: string
-      enum: [levenshtein, error_align]
-      default: levenshtein
+    AlignmentDefinition:
+      type: object
       description: >
-        levenshtein: token-level alignment via rapidfuzz. error_align:
-        partial-word alignment via the error-align package (ops may cover
-        fractions of words, flagged by the *_partial booleans; hyp_token_idx
-        is null for its ops).
+        Alignment configuration. An object (rather than a bare enum string)
+        so alignment algorithms can gain per-algorithm parameters in the
+        future without reshaping params.
+      properties:
+        algorithm:
+          type: string
+          enum: [levenshtein, error_align]
+          default: levenshtein
+          description: >
+            levenshtein: token-level alignment via rapidfuzz. error_align:
+            partial-word alignment via the error-align package (ops may cover
+            fractions of words, flagged by the *_partial booleans;
+            hyp_token_idx is null for its ops).
 
     MetricTypeCatalogEntry:
       type: object
