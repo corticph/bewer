@@ -181,23 +181,31 @@ components:
         per_example:
           type: array
           description: >
-            Present only when return_metrics_per_example is true. Flat rows:
-            one per (example, metric) pair. Row order: example-major (request
-            example order), metric-minor (request metric order). Join to the
-            request by example_id + metric_id; resolve configs via metrics[].
-          items: { $ref: "#/components/schemas/PerExampleMetricResult" }
+            Present only when return_metrics_per_example is true. One element
+            per request example, in request order.
+          items: { $ref: "#/components/schemas/ExampleMetrics" }
 
-    PerExampleMetricResult:
-      allOf:
-        - $ref: "#/components/schemas/MetricResult"
+    ExampleMetrics:
       type: object
-      required: [example_id, metric_id]
+      required: [example_id, metrics]
       properties:
         example_id:
           type: string
           description: >
             Echoes the request example's id, or the server-generated ordinal
             ("0", "1", ...) when the request example had none.
+        metrics:
+          type: array
+          description: >
+            One lean result per requested metric, in request metric order.
+            Join by metric_id; resolve configs via the response's metrics[].
+          items: { $ref: "#/components/schemas/PerExampleMetricResult" }
+
+    PerExampleMetricResult:
+      allOf:
+        - $ref: "#/components/schemas/MetricResult"
+      type: object
+      properties:
         alignments:
           type: object
           additionalProperties: { $ref: "#/components/schemas/AlignmentResult" }

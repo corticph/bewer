@@ -6,7 +6,7 @@ The OpenAPI 3.1 spec for the `/metrics` endpoint lives in `openapi.yaml`; reques
 
 Single compute endpoint, `POST /metrics` (plus `GET /metrics` for the metric-type catalog). Request: `config` (registry preset), `examples` (ref/hyp pairs), `metrics` (each: `metric_id` optional client id, `type`, `params` — the flattened pipeline stages, `alignment`, `confidence_interval`, and type-specific parameters all under `params`), `vocabularies` (inline `terms`, or `vocabulary_ids` referencing the external vocabularies service).
 
-Response: `metrics[]` (fully resolved configurations) and `aggregated.micro[]` (lean results: `metric_id` + `value` + `values` — always present, possibly empty — plus `confidence_interval` when requested). Results carry no config; resolve `metric_id` against `metrics[]`. With `return_metrics_per_example: true`, `per_example[]` adds one flat row per (example, metric) — `example_id` + `metric_id` + values; with `return_alignments: true` additionally the row's alignments (keyed by algorithm). Errors are RFC 7807 `application/problem+json` (400 malformed, 422 semantic).
+Response: `metrics[]` (fully resolved configurations) and `aggregated.micro[]` (lean results: `metric_id` + `value` + `values` — always present, possibly empty — plus `confidence_interval` when requested). Results carry no config; resolve `metric_id` against `metrics[]`. With `return_metrics_per_example: true`, `per_example[]` adds one element per request example — `example_id` + nested `metrics[]` (lean results, request metric order); with `return_alignments: true` additionally each metric element's alignments (keyed by algorithm). Errors are RFC 7807 `application/problem+json` (400 malformed, 422 semantic).
 
 Keyterm metrics are flat first-class types (`keyterm_recall`, `keyterm_precision`, `keyterm_fscore`, `keyterm_error_rate`, `keyterm_relaxed_recall`, `keyterm_false_positive_rate`, `keyterm_cer`) — no composite result objects. Orthographically-complex term metrics are regular keyterm metrics with the `orthographically_complex_terms` vocabulary plus the `orthographically_complex_term` tokenizer and `cased` normalizer overrides.
 
@@ -101,29 +101,28 @@ if [m["metric_id"] for m in resp["aggregated"]["micro"]] != ids:
     failed.append("aggregated.micro id echo")
 if req.get("return_metrics_per_example"):
     ex_ids = [e.get("id", str(i)) for i, e in enumerate(req["examples"])]
-    rows = resp.get("per_example", [])
-    if len(rows) != len(ex_ids) * len(ids):
-        failed.append("per_example row count")
-    for row in rows:
-        checks += 1
-        if row["example_id"] not in ex_ids or row["metric_id"] not in ids:
-            failed.append(f'per_example join keys {row["example_id"]}/{row["metric_id"]}')
-        # per-row values: recompute the metric on that single example
-        ex_i = ex_ids.index(row["example_id"])
-        m_i = ids.index(row["metric_id"])
-        spec = req["metrics"][m_i]
-        name, vocab_key = REGISTRY[spec["type"]]
-        registry_params = {k: v for k, v in spec["params"].items() if k not in ENVELOPE}
-        if vocab_key:
-            registry_params["vocab"] = registry_params.pop(vocab_key)
-        em = ds[ex_i].metrics.get(name)(**registry_params)
-        checks += 1
-        if em.value != row["value"]:
-            failed.append(f'per_example {row["example_id"]}/{row["metric_id"]} value')
-        for k, v in row.get("values", {}).items():
+    per_ex = resp.get("per_example", [])
+    if [e["example_id"] for e in per_ex] != ex_ids:
+        failed.append("per_example example_id echo")
+    for e in per_ex:
+        ex_i = ex_ids.index(e["example_id"])
+        if [m["metric_id"] for m in e["metrics"]] != ids:
+            failed.append(f'per_example {e["example_id"]} metric_id echo')
+        for row in e["metrics"]:
+            m_i = ids.index(row["metric_id"])
+            spec = req["metrics"][m_i]
+            name, vocab_key = REGISTRY[spec["type"]]
+            registry_params = {k: v for k, v in spec["params"].items() if k not in ENVELOPE}
+            if vocab_key:
+                registry_params["vocab"] = registry_params.pop(vocab_key)
+            em = ds[ex_i].metrics.get(name)(**registry_params)
             checks += 1
-            if getattr(em, VALUE_NAMES.get(k, k)) != v:
-                failed.append(f'per_example {row["example_id"]}/{row["metric_id"]}.{k}')
+            if em.value != row["value"]:
+                failed.append(f'per_example {e["example_id"]}/{row["metric_id"]} value')
+            for k, v in row.get("values", {}).items():
+                checks += 1
+                if getattr(em, VALUE_NAMES.get(k, k)) != v:
+                    failed.append(f'per_example {e["example_id"]}/{row["metric_id"]}.{k}')
 for spec in req["metrics"]:
     p = spec["params"]
     name, vocab_key = REGISTRY[spec["type"]]
