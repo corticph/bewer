@@ -189,8 +189,6 @@ components:
         - $ref: "#/components/schemas/KtfprSpec"
         - $ref: "#/components/schemas/KtcerSpec"
         - $ref: "#/components/schemas/OrthoTermSpec"
-        - $ref: "#/components/schemas/LevenshteinSpec"
-        - $ref: "#/components/schemas/ErrorAlignSpec"
         - $ref: "#/components/schemas/SummarySpec"
 
     MetricSpecBase:
@@ -432,32 +430,6 @@ components:
             beta: { type: number, default: 1.0, description: fscore only. }
       required: [type]
 
-    LevenshteinSpec:
-      description: >
-        Token-level Levenshtein alignment itself. No aggregate main value;
-        per-example results carry the alignment ops and counts.
-      allOf:
-        - $ref: "#/components/schemas/MetricSpecBase"
-      properties:
-        type: { const: levenshtein }
-        params:
-          type: object
-          properties:
-            normalized: { type: boolean, default: true }
-      required: [type]
-
-    ErrorAlignSpec:
-      description: Partial-word alignment via the error-align backend. Per-example results only.
-      allOf:
-        - $ref: "#/components/schemas/MetricSpecBase"
-      properties:
-        type: { const: error_align }
-        params:
-          type: object
-          properties:
-            normalized: { type: boolean, default: true }
-      required: [type]
-
     SummarySpec:
       description: Corpus counts (no main value).
       allOf:
@@ -510,7 +482,7 @@ components:
           type: [number, "null"]
           description: >
             The metric's main value, or null for metrics without one
-            (levenshtein, error_align, summary).
+            (summary).
         values:
           type: object
           additionalProperties: true
@@ -569,6 +541,7 @@ components:
           type: object
           additionalProperties: { $ref: "#/components/schemas/VocabularyDefinition" }
           description: Request-scoped vocabularies, referenced by name from metrics. The config's built-in vocabularies (e.g. orthographically_complex_terms under base) need no definition; the vocabulary catalog itself is owned by a separate service.
+
     MetricsResponse:
       type: object
       required: [config, metrics, aggregated]
