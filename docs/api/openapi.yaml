@@ -450,13 +450,13 @@ components:
       type: object
       required: [low, high, point, level, method, num_samples, seed]
       properties:
-        low: { type: number }
-        high: { type: number }
-        point: { type: number }
-        level: { type: number }
-        method: { const: bootstrap }
-        num_samples: { type: integer }
-        seed: { type: [integer, "null"] }
+        low: { type: number, description: Lower bound of the interval; the metric's aggregate value lies above it with probability (1 - level)/2 under the bootstrap distribution. }
+        high: { type: number, description: Upper bound of the interval; symmetric counterpart of low. }
+        point: { type: number, description: The point estimate the interval was computed around - the metric's micro-aggregate value. }
+        level: { type: number, description: Confidence level in (0, 1); the interval covers the estimand with this probability under the bootstrap resampling scheme. Default 0.95. }
+        method: { const: bootstrap, description: Interval construction method; currently only bootstrap resampling of examples (with replacement) is supported. }
+        num_samples: { type: integer, description: Number of bootstrap resamples used to build the interval. }
+        seed: { type: [integer, "null"], description: Seed the server used; echoes the request's seed when provided, else null, in which case the interval is not reproducible. }
 
     ConfidenceIntervalRequest:
       type: object
