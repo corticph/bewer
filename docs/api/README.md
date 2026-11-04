@@ -2,6 +2,14 @@
 
 The OpenAPI 3.1 spec for the `/metrics` endpoint lives in `openapi.yaml`; request/response examples with real, registry-verified values live in `examples/`. All tooling is run from the repository root (or `docs/api/` with adjusted paths).
 
+## Contract at a glance
+
+Single compute endpoint, `POST /metrics` (plus `GET /metrics` for the metric-type catalog). Request: `config` (registry preset), `examples` (ref/hyp pairs), `metrics` (each: `metric_id` optional client id, `type`, `params` — the flattened pipeline stages, `alignment`, `confidence_interval`, and type-specific parameters all under `params`), `vocabularies` (inline `terms`, or `vocabulary_ids` referencing the external vocabularies service).
+
+Response: `metrics[]` (fully resolved configurations) and `aggregated.micro[]` (lean results: `metric_id` + `value` + `values` — always present, possibly empty — plus `confidence_interval` when requested). Results carry no config; resolve `metric_id` against `metrics[]`. Errors are RFC 7807 `application/problem+json` (400 malformed, 422 semantic).
+
+Keyterm metrics are flat first-class types (`keyterm_recall`, `keyterm_precision`, `keyterm_fscore`, `keyterm_error_rate`, `keyterm_relaxed_recall`, `keyterm_false_positive_rate`, `keyterm_cer`, plus the `orthographically_complex_term_*` variants) — no composite result objects.
+
 ## Tools
 
 | Tool | Purpose | Install |
@@ -127,10 +135,12 @@ When the verification environment breaks (fresh venvs without `bewer`), run from
 ## Render the docs
 
 ```bash
-npx @redocly/cli build-docs docs/api/openapi.yaml -o /tmp/bewer-api-docs.html && open /tmp/bewer-api-docs.html
+make docs                                  # static bundle to docs/api/api-docs.html
+make run_docs                             # build + open + prism mock (foreground)
+npx @redocly/cli preview-docs docs/api/openapi.yaml   # hot-reload dev server
 ```
 
-Rebuild after spec edits; Redoc renders all paths, schemas, and the RFC 7807 error model. (Wire `components.examples` into the spec if you want the example payloads rendered inside the docs page.)
+Rebuild after spec edits; Redoc renders all paths, schemas, and the RFC 7807 error model. `preview-docs` is the best fit while iterating (rebuilds on save); `make docs`/`run_docs` match the repo's other Make targets. (Wire `components.examples` into the spec if you want the example payloads rendered inside the docs page.)
 
 ## Mock the API
 
@@ -165,6 +175,7 @@ What Prism is for: request validation against the schema (live 422 with a JSON p
 docs/api/
 ├── README.md                              # this file
 ├── openapi.yaml                           # canonical spec (POST /metrics + GET catalog)
+├── api-docs.html                          # generated bundle (gitignored; make docs)
 └── examples/
     ├── metrics_request.jsonc              # maximal request (vocab, keyterm family, CI)
     ├── metrics_response.jsonc             # real values, registry-verified
