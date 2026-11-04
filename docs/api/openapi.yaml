@@ -136,7 +136,6 @@ components:
           type: array
           items: { type: string }
           minItems: 1
-          
           description: Multi-word terms allowed. Matched greedily (Aho-Corasick) after the pipeline applied to the metric.
         vocabulary_ids:
           type: array
@@ -398,8 +397,7 @@ components:
         The fully resolved metric configuration - the request MetricSpec shape
         with every default applied. `params` carries the flattened pipeline
         stage names, alignment, confidence interval, and type-specific
-        parameters, all resolved. Echoed in the response `metrics` array, in
-        each `aggregated.micro[i]`.
+        parameters, all resolved. Echoed in the response `metrics` array.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
@@ -419,14 +417,16 @@ components:
 
     MetricResult:
       description: >
-        Result for one metric: resolved configuration plus computed values.
-        The micro aggregate sums the counts and recomputes rates from summed
-        counts. Every metric type, keyterm family included, uses this flat
-        value/values shape.
-      allOf:
-        - $ref: "#/components/schemas/ResolvedMetric"
+        Computed values for one metric. Lean: carries only the metric_id join
+        key plus value/values, not the resolved configuration - resolve
+        metric_id against the response's metrics[] array, which is always
+        present. The micro aggregate sums the counts and recomputes rates
+        from summed counts. Every metric type, keyterm family included, uses
+        this flat value/values shape.
       type: object
+      required: [metric_id]
       properties:
+        metric_id: { type: string, description: "Join key into the response's metrics[] array." }
         value:
           type: [number, "null"]
           description: >
