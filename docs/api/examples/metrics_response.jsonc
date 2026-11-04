@@ -86,7 +86,7 @@
       "alignments": { // present because return_alignments=true; keyed by alignment name
         "levenshtein": {
           "alignment": "levenshtein",
-          "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
+          "standardization": "default", "tokenization": "default", "normalization": "default",
           "num_matches": 6, "num_substitutions": 1, "num_insertions": 1, "num_deletions": 0, "num_edits": 2,
           "ops": [
             { "type": "MATCH",     "ref": "the",     "hyp": "the",    "ref_token_idx": 0,    "hyp_token_idx": 0, "ref_span": [0, 3],   "hyp_span": [0, 3],   "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },
@@ -122,7 +122,7 @@
       "alignments": {
         "levenshtein": {
           "alignment": "levenshtein",
-          "pipeline": { "standardization": "default", "tokenization": "default", "normalization": "default" },
+          "standardization": "default", "tokenization": "default", "normalization": "default",
           "num_matches": 2, "num_substitutions": 1, "num_insertions": 0, "num_deletions": 1, "num_edits": 2,
           "ops": [
             { "type": "MATCH",     "ref": "prescribe", "hyp": "prescribe", "ref_token_idx": 0, "hyp_token_idx": 0,    "ref_span": [0, 9],   "hyp_span": [0, 9],   "hyp_left_partial": false, "hyp_right_partial": false, "ref_left_partial": false, "ref_right_partial": false },

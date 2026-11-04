@@ -11,9 +11,11 @@ info:
 
     Layering: `config` names a registered BewerConfig preset (the namespace that
     maps pipeline stage names to implementations, and that owns vocabularies);
-    `pipeline` selects stage names within that config; `normalized` is a boolean
-    that toggles whether the normalization stage's output is used for comparison
-    (when false, the normalization stage is bypassed for the distance computation).
+    stage names (standardization, tokenization, normalization) select the
+    pipeline within that config - as flattened fields, not a nested object;
+    `normalized` is a boolean that toggles whether the normalization stage's
+    output is used for comparison (when false, the stage is bypassed for the
+    distance computation).
 
     Pipeline resolution order for each metric: request override -> the metric
     type's registered default (per -> with_punctuation; ktr/ktp/ktf/kter/ktfpr/
@@ -198,21 +200,6 @@ components:
       anyOf:
         - required: [terms]
         - required: [extractor]
-
-    PipelineOverride:
-      type: object
-      description: >
-        Partial pipeline selection. Absent fields fall back to the metric type's
-        registered default (per -> with_punctuation; ktr/ktp/ktf/kter/ktfpr/
-        ktcer/rktr -> key_term; orthographically_complex_term_* ->
-        orthographically_complex_term + cased; everything else -> default), NOT
-        to a blanket "default". Names must exist in the request's config.
-        Overriding tokenization away from a keyterm metric's pinned default
-        changes key-term matching semantics.
-      properties:
-        standardization: { type: string }
-        tokenization: { type: string }
-        normalization: { type: string }
 
     AlignmentSelector:
       type: string
@@ -582,16 +569,12 @@ components:
     AlignmentResult:
       type: object
       description: A full alignment for one pair.
-      required: [alignment, pipeline, ops, num_matches, num_substitutions, num_insertions, num_deletions, num_edits]
+      required: [alignment, standardization, tokenization, normalization, ops, num_matches, num_substitutions, num_insertions, num_deletions, num_edits]
       properties:
         alignment: { $ref: "#/components/schemas/AlignmentSelector" }
-        pipeline:
-          type: object
-          description: The resolved (standardization, tokenization, normalization) pipeline used.
-          properties:
-            standardization: { type: string }
-            tokenization: { type: string }
-            normalization: { type: string }
+        standardization: { type: string, description: Resolved standardizer stage used. }
+        tokenization: { type: string, description: Resolved tokenizer stage used. }
+        normalization: { type: string, description: Resolved normalizer stage used. }
         ops:
           type: array
           items: { $ref: "#/components/schemas/Op" }
@@ -701,8 +684,9 @@ components:
           default: false
           description: >
             Include per-example alignments (per_example[i].alignments). One alignment per
-            distinct (alignment, pipeline) combination used by the requested
-            metrics; keyed by alignment name, suffixed
+            distinct (alignment, standardization, tokenization, normalization)
+            combination used by the requested metrics; keyed by alignment
+            name, suffixed
             "@<standardization>:<tokenization>:<normalization>" on collision.
             Large; opt-in.
 
@@ -748,13 +732,15 @@ components:
       type: object
       required: [examples, alignment]
       properties:
-        config: { type: string, default: base, description: Registered config preset; resolves the pipeline stage names below. }
+        config: { type: string, default: base, description: Registered config preset; resolves the stage names below. }
         alignment: { $ref: "#/components/schemas/AlignmentSelector" }
         examples:
           type: array
           minItems: 1
           items: { $ref: "#/components/schemas/Example" }
-        pipeline: { $ref: "#/components/schemas/PipelineOverride" }
+        standardization: { type: string, description: Omitted -> "default". }
+        tokenization: { type: string, description: Omitted -> "default". }
+        normalization: { type: string, description: Omitted -> "default". }
         return_ops:
           type: boolean
           default: true
@@ -762,16 +748,13 @@ components:
 
     AlignmentResponse:
       type: object
-      required: [config, alignment, pipeline, examples]
+      required: [config, alignment, standardization, tokenization, normalization, examples]
       properties:
         config: { type: string }
         alignment: { $ref: "#/components/schemas/AlignmentSelector" }
-        pipeline:
-          type: object
-          properties:
-            standardization: { type: string }
-            tokenization: { type: string }
-            normalization: { type: string }
+        standardization: { type: string }
+        tokenization: { type: string }
+        normalization: { type: string }
         examples:
           type: array
           items:
@@ -791,7 +774,7 @@ components:
 
     MetricTypeCatalogEntry:
       type: object
-      required: [type, long_name, description, params, main_value, other_values, default_pipeline]
+      required: [type, long_name, description, params, main_value, other_values, default_standardization, default_tokenization, default_normalization]
       properties:
         type: { type: string }
         long_name: { type: string }
@@ -811,10 +794,6 @@ components:
         other_values:
           type: array
           items: { type: string }
-        default_pipeline:
-          type: object
-          description: The pipeline the metric is registered with (applied when the request omits the field).
-          properties:
-            standardization: { type: string }
-            tokenization: { type: string }
-            normalization: { type: string }
+        default_standardization: { type: string, description: The standardizer stage the metric is registered with (applied when the request omits the field). }
+        default_tokenization: { type: string, description: The tokenizer stage the metric is registered with (applied when the request omits the field). }
+        default_normalization: { type: string, description: The normalizer stage the metric is registered with (applied when the request omits the field). }

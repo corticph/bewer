@@ -5,11 +5,9 @@
 {
   "config": "base",
   "alignment": "error_align",
-  "pipeline": {
-    "standardization": "default",
-    "tokenization": "default",
-    "normalization": "default"
-  },
+  "standardization": "default",
+  "tokenization": "default",
+  "normalization": "default",
   "examples": [
     {
       "id": "D3",
