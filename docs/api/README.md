@@ -31,8 +31,23 @@ poetry run python - <<'PYEOF'
 import json, pathlib, re
 
 def strip_comments(text):
-    # jsonc -> json: drop // comments (our files never use // inside strings)
-    return re.sub(r"^\s*//.*$", "", text, flags=re.M)
+    # jsonc -> json: drop // comments, including trailing ones after JSON
+    # content. Our files never contain // inside string values.
+    out = []
+    for line in text.splitlines():
+        in_str = False
+        res = ""
+        i = 0
+        while i < len(line):
+            c = line[i]
+            if c == '"':
+                in_str = not in_str
+            if not in_str and c == "/" and i + 1 < len(line) and line[i + 1] == "/":
+                break
+            res += c
+            i += 1
+        out.append(res.rstrip())
+    return "\n".join(out)
 
 d = pathlib.Path("docs/api/examples")
 req = json.loads(strip_comments((d / "metrics_request.jsonc").read_text()))
@@ -49,15 +64,21 @@ ds = Dataset(config=cfg)
 for ex in req["examples"]:
     ds.add(ex["reference"], ex["hypothesis"])
 
-# Registry metric for each API type (keyterm family mapping)
+# Envelope keys that are not registry params: split out before calling.
+ENVELOPE = ("alignment", "confidence_interval", "standardization", "tokenization", "normalization")
+
+# API type -> (registry metric name, params.vocabulary -> registry vocab kwarg)
 REGISTRY = {
-    "wer": lambda p: ds.metrics.get("wer")(**p),
-    "cer": lambda p: ds.metrics.get("cer")(**p),
-    "insertion_rate": lambda p: ds.metrics.get("insertion_rate")(alignment=p["alignment"], **{k: v for k, v in p.items() if k != "alignment"}),
-    "keyterm_recall": lambda p: ds.metrics.get("ktr")(vocab=p["vocabulary"], **{k: v for k, v in p.items() if k not in ("vocabulary", "alignment", "standardization", "tokenization", "normalization", "confidence_interval")}),
-    "keyterm_precision": lambda p: ds.metrics.get("ktp")(vocab=p["vocabulary"], **{k: v for k, v in p.items() if k not in ("vocabulary", "alignment", "standardization", "tokenization", "normalization", "confidence_interval")}),
-    "keyterm_fscore": lambda p: ds.metrics.get("ktf")(vocab=p["vocabulary"], **{k: v for k, v in p.items() if k not in ("vocabulary", "alignment", "standardization", "tokenization", "normalization", "confidence_interval")}),
+    "wer": ("wer", None),
+    "cer": ("cer", None),
+    "insertion_rate": ("insertion_rate", None),
+    "keyterm_recall": ("ktr", "vocabulary"),
+    "keyterm_precision": ("ktp", "vocabulary"),
+    "keyterm_fscore": ("ktf", "vocabulary"),
 }
+
+# API values key -> registry attribute name, where they differ
+VALUE_NAMES = {"num_false_positives": "num_fp"}
 
 checks, failed = 0, []
 ids = [m["metric_id"] for m in req["metrics"]]
@@ -67,14 +88,18 @@ if [m["metric_id"] for m in resp["aggregated"]["micro"]] != ids:
     failed.append("aggregated.micro id echo")
 for spec in req["metrics"]:
     p = spec["params"]
-    m = REGISTRY[spec["type"]](p)
+    name, vocab_key = REGISTRY[spec["type"]]
+    registry_params = {k: v for k, v in p.items() if k not in ENVELOPE}
+    if vocab_key:
+        registry_params["vocab"] = registry_params.pop(vocab_key)
+    m = ds.metrics.get(name)(**registry_params)
     result = resp["aggregated"]["micro"][ids.index(spec["metric_id"])]
+    checks += 1
     if m.value != result["value"]:
         failed.append(f'{spec["metric_id"]} value')
-    if "ci" in p and p["ci"]:
-        pass
     ci_req = p.get("confidence_interval")
     if ci_req:
+        checks += 1
         ci = m.compute_confidence_interval(
             n_resamples=ci_req.get("num_samples", 1000),
             seed=ci_req.get("seed"),
@@ -83,10 +108,10 @@ for spec in req["metrics"]:
         if not (ci.low == ci_resp["low"] and ci.high == ci_resp["high"]):
             failed.append(f'{spec["metric_id"]} CI')
     for k, v in result.get("values", {}).items():
-        if getattr(m, k) != v:
+        checks += 1
+        if getattr(m, VALUE_NAMES.get(k, k)) != v:
             failed.append(f'{spec["metric_id"]}.{k}')
-    checks += 3
-print(f"checks: {len(ids) * 3 + 2} run | FAILED: {failed if failed else 'none'}")
+print(f"checks: {checks} run | FAILED: {failed if failed else 'none'}")
 PYEOF
 ```
 

@@ -416,9 +416,6 @@ components:
         The micro aggregate sums the counts and recomputes rates from summed
         counts. Every metric type, keyterm family included, uses this flat
         value/values shape.
-      $ref: "#/components/schemas/SimpleMetricResult"
-
-    SimpleMetricResult:
       allOf:
         - $ref: "#/components/schemas/ResolvedMetric"
       type: object
