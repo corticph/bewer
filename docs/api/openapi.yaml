@@ -139,7 +139,7 @@ components:
           items: { $ref: "#/components/schemas/MetricSpec" }
         vocabularies:
           type: object
-          additionalProperties: { $ref: "#/components/schemas/VocabularyDefinition" }
+          additionalProperties: { $ref: "#/components/schemas/VocabularySpec" }
           description: Request-scoped vocabularies, referenced by name from metrics. The config's built-in vocabularies (e.g. orthographically_complex_terms under base) need no definition; the vocabulary catalog itself is owned by a separate service.
         return_metrics_per_example:
           type: boolean
@@ -231,8 +231,8 @@ components:
         params:
           type: object
           properties:
-            alignment: { $ref: "#/components/schemas/AlignmentDefinition" }
-            confidence_interval: { $ref: "#/components/schemas/ConfidenceIntervalDefinition" }
+            alignment: { $ref: "#/components/schemas/AlignmentSpec" }
+            confidence_interval: { $ref: "#/components/schemas/ConfidenceIntervalSpec" }
             standardization: { type: string, description: Standardizer stage name from the request's config. Omitted -> per-type registered default. }
             tokenization: { type: string, description: Tokenizer stage name from the request's config. Omitted -> per-type registered default. }
             normalization: { type: string, description: Normalizer stage name from the request's config. Omitted -> per-type registered default. }
@@ -505,7 +505,7 @@ components:
             Seed the server used; echoes the request's seed when provided,
             else null, in which case the interval is not reproducible.
 
-    ConfidenceIntervalDefinition:
+    ConfidenceIntervalSpec:
       type: object
       description: Bootstrap confidence interval for the metric's main aggregate value.
       properties:
@@ -532,7 +532,7 @@ components:
         reference: { type: string }
         hypothesis: { type: string }
 
-    VocabularyDefinition:
+    VocabularySpec:
       type: object
       description: A request-scoped key-term vocabulary.
       properties:
@@ -555,7 +555,7 @@ components:
         - required: [vocabulary_ids]
 
 
-    AlignmentDefinition:
+    AlignmentSpec:
       type: object
       description: >
         Alignment configuration. An object (rather than a bare enum string)
