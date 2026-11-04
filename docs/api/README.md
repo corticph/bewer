@@ -159,15 +159,16 @@ curl -X POST localhost:4013/metrics \
 curl -X POST localhost:4013/metrics -H 'Prefer: code=422' ...
 ```
 
-What Prism is for: request validation against the schema (live 422 with a JSON pointer when something's off) and response *shape* inspection. What it is not for: value realism — mocked values are schema-shaped fakes (`"config": "string"`, `value: 0`). Real values live in the `examples/` files and are guaranteed by the verification step above.
+What Prism is for: request validation against the schema (live 422 with a JSON pointer when something's off) and response *shape* inspection. What it is not for: value realism — mocked values are schema-shaped fakes (`"config": "string"`, `value: 0`). Real values live in the `examples/` files and are guaranteed by the verification step above. Note: the curl above sends no `metric_id` — that's valid; the server generates one (a UUID) and echoes it on every result element, so `aggregated.micro[].metric_id` and `metrics[].metric_id` come back populated.
 
 ## Workflow
 
 1. Edit `openapi.yaml` (and the example files if the contract changed).
 2. `npx @redocly/cli lint docs/api/openapi.yaml` — must pass with only the known waiver.
 3. Run the verification script — must print `FAILED: none`.
-4. `build-docs` if you want to eyeball the rendered result; `prism mock` for interactive shape checks.
-5. Commit spec and examples together; the examples are part of the contract.
+4. `make docs` to refresh `docs/api/api-docs.html` — the rendered bundle must track the spec; never commit a stale bundle.
+5. `prism mock` for interactive shape checks if wanted.
+6. Commit spec and examples together; the examples are part of the contract.
 
 ## File map
 
