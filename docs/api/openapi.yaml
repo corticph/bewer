@@ -118,58 +118,48 @@ components:
                 type: string
                 description: RFC 6901 JSON pointer to the offending request element, e.g. "/metrics/2/params/vocabulary".
 
-    Example:
+    MetricsRequest:
       type: object
-      required: [reference, hypothesis]
+      required: [examples, metrics]
       properties:
-        id:
-          type: [string, "null"]
-          description: Client-assigned identifier, echoed in the response. Must be unique within a request.
-        reference: { type: string }
-        hypothesis: { type: string }
+        config:
+          type: string
+          default: base
+          description: Registered config preset ("base", "en", "da", "de", "fr"). Resolves pipeline stage names and owns vocabularies.
+        examples:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/Example" }
+        metrics:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/MetricSpec" }
+        vocabularies:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/VocabularyDefinition" }
+          description: Request-scoped vocabularies, referenced by name from metrics. The config's built-in vocabularies (e.g. orthographically_complex_terms under base) need no definition; the vocabulary catalog itself is owned by a separate service.
 
-    VocabularyDefinition:
+    MetricsResponse:
       type: object
-      description: A request-scoped key-term vocabulary.
+      required: [config, metrics, aggregated]
       properties:
-        terms:
+        config: { type: string, description: The config preset used. }
+        metrics:
           type: array
-          items: { type: string }
-          minItems: 1
-          description: Multi-word terms allowed. Matched greedily (Aho-Corasick) after the pipeline applied to the metric.
-        vocabulary_ids:
-          type: array
-          items: { type: string }
-          minItems: 1
+          description: Fully resolved metric configurations, in request order; each element carries the request's `metric_id` (or the generated UUID).
+          items: { $ref: "#/components/schemas/ResolvedMetric" }
+        aggregated:
+          type: object
           description: >
-            Identifiers of vocabularies served by the external vocabularies
-            service (its /vocabularies endpoint). The vocabulary is the union
-            of the referenced vocabularies' term lists; when `terms` is also
-            present, inline terms and fetched term lists are unioned.
-      anyOf:
-        - required: [terms]
-        - required: [vocabulary_ids]
-
-    AlignmentSelector:
-      type: string
-      enum: [levenshtein, error_align]
-      default: levenshtein
-      description: >
-        levenshtein: token-level alignment via rapidfuzz. error_align:
-        partial-word alignment via the error-align package (ops may cover
-        fractions of words, flagged by the *_partial booleans; hyp_token_idx
-        is null for its ops).
-
-    ConfidenceIntervalRequest:
-      type: object
-      description: Bootstrap confidence interval for the metric's main aggregate value.
-      properties:
-        level: { type: number, exclusiveMinimum: 0, exclusiveMaximum: 1, default: 0.95 }
-        num_samples: { type: integer, minimum: 1, default: 1000, description: Number of bootstrap resamples. }
-        seed:
-          type: [integer, "null"]
-          default: null
-          description: Set for reproducible intervals.
+            Aggregated metrics over all examples. The primary response value
+            for /metrics. Keyed by aggregation mode; "micro" sums counts and
+            recomputes rates.
+          required: [micro]
+          properties:
+            micro:
+              type: array
+              description: One micro-aggregated result per requested metric, in request order. Join to the request by `metric_id`.
+              items: { $ref: "#/components/schemas/MetricResult" }
 
     MetricSpec:
       description: >
@@ -417,18 +407,6 @@ components:
       properties:
         metric_id: { type: string, description: "Echoed from the request, or the generated UUID." }
 
-    ConfidenceInterval:
-      type: object
-      required: [low, high, point, level, method, num_samples, seed]
-      properties:
-        low: { type: number }
-        high: { type: number }
-        point: { type: number }
-        level: { type: number }
-        method: { const: bootstrap }
-        num_samples: { type: integer }
-        seed: { type: [integer, "null"] }
-
     MetricResult:
       description: >
         Computed values for one metric. Lean: carries only the metric_id join
@@ -466,48 +444,70 @@ components:
             - $ref: "#/components/schemas/ConfidenceInterval"
           description: Present only in micro-aggregate results and only when requested in the metric's params.
 
-    MetricsRequest:
+    ConfidenceInterval:
       type: object
-      required: [examples, metrics]
+      required: [low, high, point, level, method, num_samples, seed]
       properties:
-        config:
-          type: string
-          default: base
-          description: Registered config preset ("base", "en", "da", "de", "fr"). Resolves pipeline stage names and owns vocabularies.
-        examples:
-          type: array
-          minItems: 1
-          items: { $ref: "#/components/schemas/Example" }
-        metrics:
-          type: array
-          minItems: 1
-          items: { $ref: "#/components/schemas/MetricSpec" }
-        vocabularies:
-          type: object
-          additionalProperties: { $ref: "#/components/schemas/VocabularyDefinition" }
-          description: Request-scoped vocabularies, referenced by name from metrics. The config's built-in vocabularies (e.g. orthographically_complex_terms under base) need no definition; the vocabulary catalog itself is owned by a separate service.
+        low: { type: number }
+        high: { type: number }
+        point: { type: number }
+        level: { type: number }
+        method: { const: bootstrap }
+        num_samples: { type: integer }
+        seed: { type: [integer, "null"] }
 
-    MetricsResponse:
+    ConfidenceIntervalRequest:
       type: object
-      required: [config, metrics, aggregated]
+      description: Bootstrap confidence interval for the metric's main aggregate value.
       properties:
-        config: { type: string, description: The config preset used. }
-        metrics:
+        level: { type: number, exclusiveMinimum: 0, exclusiveMaximum: 1, default: 0.95 }
+        num_samples: { type: integer, minimum: 1, default: 1000, description: Number of bootstrap resamples. }
+        seed:
+          type: [integer, "null"]
+          default: null
+          description: Set for reproducible intervals.
+
+    Example:
+      type: object
+      required: [reference, hypothesis]
+      properties:
+        id:
+          type: [string, "null"]
+          description: Client-assigned identifier, echoed in the response. Must be unique within a request.
+        reference: { type: string }
+        hypothesis: { type: string }
+
+    VocabularyDefinition:
+      type: object
+      description: A request-scoped key-term vocabulary.
+      properties:
+        terms:
           type: array
-          description: Fully resolved metric configurations, in request order; each element carries the request's `metric_id` (or the generated UUID).
-          items: { $ref: "#/components/schemas/ResolvedMetric" }
-        aggregated:
-          type: object
+          items: { type: string }
+          minItems: 1
+          description: Multi-word terms allowed. Matched greedily (Aho-Corasick) after the pipeline applied to the metric.
+        vocabulary_ids:
+          type: array
+          items: { type: string }
+          minItems: 1
           description: >
-            Aggregated metrics over all examples. The primary response value
-            for /metrics. Keyed by aggregation mode; "micro" sums counts and
-            recomputes rates.
-          required: [micro]
-          properties:
-            micro:
-              type: array
-              description: One micro-aggregated result per requested metric, in request order. Join to the request by `metric_id`.
-              items: { $ref: "#/components/schemas/MetricResult" }
+            Identifiers of vocabularies served by the external vocabularies
+            service (its /vocabularies endpoint). The vocabulary is the union
+            of the referenced vocabularies' term lists; when `terms` is also
+            present, inline terms and fetched term lists are unioned.
+      anyOf:
+        - required: [terms]
+        - required: [vocabulary_ids]
+
+    AlignmentSelector:
+      type: string
+      enum: [levenshtein, error_align]
+      default: levenshtein
+      description: >
+        levenshtein: token-level alignment via rapidfuzz. error_align:
+        partial-word alignment via the error-align package (ops may cover
+        fractions of words, flagged by the *_partial booleans; hyp_token_idx
+        is null for its ops).
 
     MetricTypeCatalogEntry:
       type: object
@@ -534,3 +534,4 @@ components:
         default_standardization: { type: string, description: The standardizer stage the metric is registered with (applied when the request omits the field). }
         default_tokenization: { type: string, description: The tokenizer stage the metric is registered with (applied when the request omits the field). }
         default_normalization: { type: string, description: The normalizer stage the metric is registered with (applied when the request omits the field). }
+
