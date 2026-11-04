@@ -157,7 +157,7 @@ components:
         metrics:
           type: array
           description: Fully resolved metric configurations, in request order; each element carries the request's `metric_id` (or the generated UUID).
-          items: { $ref: "#/components/schemas/ResolvedMetric" }
+          items: { $ref: "#/components/schemas/ResolvedMetricSpec" }
         aggregated:
           type: object
           description: >
@@ -175,9 +175,9 @@ components:
           description: >
             Present only when return_metrics_per_example is true. One element
             per request example, in request order.
-          items: { $ref: "#/components/schemas/ExampleMetrics" }
+          items: { $ref: "#/components/schemas/PerExampleMetricsResult" }
 
-    ExampleMetrics:
+    PerExampleMetricsResult:
       type: object
       required: [example_id, metrics]
       properties:
@@ -191,12 +191,7 @@ components:
           description: >
             One lean result per requested metric, in request metric order.
             Join by metric_id; resolve configs via the response's metrics[].
-          items: { $ref: "#/components/schemas/PerExampleMetricResult" }
-
-    PerExampleMetricResult:
-      description: The lean MetricResult shape per (example, metric) pair.
-      allOf:
-        - $ref: "#/components/schemas/MetricResult"
+          items: { $ref: "#/components/schemas/MetricResult" }
 
     MetricSpec:
       description: >
@@ -426,7 +421,7 @@ components:
         type: { const: summary }
       required: [type]
 
-    ResolvedMetric:
+    ResolvedMetricSpec:
       description: >
         The fully resolved metric configuration - the request MetricSpec shape
         with every default applied. `params` carries the flattened pipeline

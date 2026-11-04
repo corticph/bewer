@@ -179,7 +179,7 @@
     },
     {
       "example_id": "D4",
-      "metrics": [ // lean results, request metric order; resolve configs via metrics[]
+      "metrics": [
         {
           "metric_id": "wer",
           "value": 0.5,
