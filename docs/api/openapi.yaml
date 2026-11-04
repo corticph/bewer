@@ -136,15 +136,17 @@ components:
           type: array
           items: { type: string }
           description: Multi-word terms allowed. Matched greedily (Aho-Corasick) after the pipeline applied to the metric.
-        vocabulary_id:
-          type: string
+        vocabulary_ids:
+          type: array
+          items: { type: string }
+          minItems: 1
           description: >
-            Identifier of a vocabulary served by the external vocabularies
-            service (its /vocabularies endpoint); the term list is fetched
-            from there.
+            Identifiers of vocabularies served by the external vocabularies
+            service (its /vocabularies endpoint). The vocabulary is the union
+            of the referenced vocabularies' term lists.
       anyOf:
         - required: [terms]
-        - required: [vocabulary_id]
+        - required: [vocabulary_ids]
 
     AlignmentSelector:
       type: string

@@ -59,6 +59,11 @@ from bewer.configs.config import get_config
 
 cfg = get_config(req["config"]).clone()
 for name, definition in req.get("vocabularies", {}).items():
+    if "vocabulary_ids" in definition:
+        raise SystemExit(
+            f"vocabulary {name!r} uses vocabulary_ids (external service); "
+            "inline terms required for live verification"
+        )
     cfg.add_vocabulary(Vocabulary(name, terms=definition["terms"]))
 ds = Dataset(config=cfg)
 for ex in req["examples"]:
