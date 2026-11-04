@@ -183,11 +183,7 @@ components:
         - $ref: "#/components/schemas/InsertionRateSpec"
         - $ref: "#/components/schemas/ExampleInsertionRateSpec"
         - $ref: "#/components/schemas/BuwSpec"
-        - $ref: "#/components/schemas/KeytermsSpec"
-        - $ref: "#/components/schemas/KtFamilySpec"
-        - $ref: "#/components/schemas/RktrSpec"
-        - $ref: "#/components/schemas/KtfprSpec"
-        - $ref: "#/components/schemas/KtcerSpec"
+        - $ref: "#/components/schemas/KeytermMetricSpec"
         - $ref: "#/components/schemas/OrthoTermSpec"
         - $ref: "#/components/schemas/SummarySpec"
 
@@ -312,39 +308,30 @@ components:
             normalized: { type: boolean, default: true }
       required: [type]
 
-    KeytermsSpec:
+    KeytermMetricSpec:
       description: >
-        Composite sugar: computes key-term recall (ktr), precision (ktp) and
-        F-score (ktf, beta=1) over one vocabulary in a single result object.
-        cer_threshold > 0 switches matching to relaxed CER-based matching
-        (rktr semantics); recall.num_matches then holds relaxed matches.
+        Shared params for the keyterm_* metric family (registry: ktr, ktp, ktf,
+        kter, rktr, ktfpr, ktcer). Registered default pipeline uses the
+        "key_term" tokenizer. All family members are flat, first-class metrics
+        with the uniform value/values result shape.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
-        type: { const: keyterms }
+        type:
+          type: string
+          enum: [keyterm_recall, keyterm_precision, keyterm_fscore, keyterm_error_rate, keyterm_relaxed_recall, keyterm_false_positive_rate, keyterm_cer]
+          description: >
+            Maps 1:1 to registry metrics: keyterm_recall -> ktr,
+            keyterm_precision -> ktp, keyterm_fscore -> ktf (params.beta for
+            the F-score beta), keyterm_error_rate -> kter,
+            keyterm_relaxed_recall -> rktr (params.threshold),
+            keyterm_false_positive_rate -> ktfpr (partial_credit must be
+            true), keyterm_cer -> ktcer.
         params:
           type: object
           required: [vocabulary]
           properties:
-            vocabulary: { type: string }
-            cer_threshold:
-              type: number
-              minimum: 0
-              default: 0.0
-              description: 0 = exact token matching. > 0 = terms match within this character error rate.
-      required: [type]
-
-    KtFamilySpec:
-      description: Individual key-term metrics with their exact registry parameters. Registered default pipeline uses the "key_term" tokenizer.
-      allOf:
-        - $ref: "#/components/schemas/MetricSpecBase"
-      properties:
-        type: { enum: [ktr, ktp, ktf, kter] }
-        params:
-          type: object
-          required: [vocabulary]
-          properties:
-            vocabulary: { type: string }
+            vocabulary: { type: string, description: "Vocabulary name: defined in the request's vocabularies, or config-owned (e.g. orthographically_complex_terms)." }
             normalized: { type: boolean, default: true }
             allow_subset_matches:
               type: boolean
@@ -353,73 +340,32 @@ components:
             partial_credit:
               type: boolean
               default: false
-              description: Credit partially correct term matches.
-            beta: { type: number, default: 1.0, description: F-score beta (ktf only). }
-      required: [type]
-
-    RktrSpec:
-      description: Relaxed key-term recall - term matches within a character error rate threshold. Registered default pipeline uses the "key_term" tokenizer.
-      allOf:
-        - $ref: "#/components/schemas/MetricSpecBase"
-      properties:
-        type: { const: rktr }
-        params:
-          type: object
-          required: [vocabulary]
-          properties:
-            vocabulary: { type: string }
-            normalized: { type: boolean, default: true }
-            allow_subset_matches: { type: boolean, default: false }
-            threshold: { type: number, default: 0.0, description: CER threshold; 0 = exact. }
-      required: [type]
-
-    KtfprSpec:
-      description: >
-        Key-term false-positive rate. Only defined for the partial-credit view:
-        partial_credit MUST be true (the metric's validate() rejects false, so a
-        request with partial_credit=false returns 422 invalid_parameter).
-        Registered default pipeline uses the "key_term" tokenizer.
-      allOf:
-        - $ref: "#/components/schemas/MetricSpecBase"
-      properties:
-        type: { const: ktfpr }
-        params:
-          type: object
-          required: [vocabulary]
-          properties:
-            vocabulary: { type: string }
-            normalized: { type: boolean, default: true }
-            allow_subset_matches: { type: boolean, default: false }
-            partial_credit:
-              type: boolean
-              default: true
-              enum: [true]
-      required: [type]
-
-    KtcerSpec:
-      description: Mean character error rate over the matched key terms. Registered default pipeline uses the "key_term" tokenizer.
-      allOf:
-        - $ref: "#/components/schemas/MetricSpecBase"
-      properties:
-        type: { const: ktcer }
-        params:
-          type: object
-          required: [vocabulary]
-          properties:
-            vocabulary: { type: string }
-            normalized: { type: boolean, default: true }
-            allow_subset_matches: { type: boolean, default: false }
+              description: >
+                Credit partially correct term matches. Must be true for
+                keyterm_false_positive_rate (the registry rejects false;
+                a request with false returns 422 invalid_parameter).
+            beta: { type: number, default: 1.0, description: F-score beta (keyterm_fscore only). }
+            threshold:
+              type: number
+              default: 0.0
+              description: >
+                CER threshold for relaxed matching (keyterm_relaxed_recall
+                only); 0 = exact token matching.
       required: [type]
 
     OrthoTermSpec:
       description: >
-        Orthographically-complex term metrics (ktr/ktp/ktf with the
-        orthographically_complex_term tokenizer, cased normalizer, and the
-        auto-extracted vocabulary).
+        Orthographically-complex term metrics: keyterm recall/precision/F-score
+        under the orthographically_complex_term tokenizer, the cased normalizer,
+        and the config's auto-extracted vocabulary (registry:
+        orthographically_complex_term_recall/precision/fscore). Distinct metric
+        types, not a variant flag, because the pipeline defaults differ.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
-        type: { enum: [orthographically_complex_term_recall, orthographically_complex_term_precision, orthographically_complex_term_fscore] }
+        type:
+          type: string
+          enum: [orthographically_complex_term_recall, orthographically_complex_term_precision, orthographically_complex_term_fscore]
         params:
           type: object
           properties:
@@ -466,12 +412,9 @@ components:
       description: >
         Result for one metric: resolved configuration plus computed values.
         The micro aggregate sums the counts and recomputes rates from summed
-        counts; per-example results are the single-example view. The keyterms
-        composite instead carries nested recall/precision/f1 objects
-        (KeytermsResult).
-      oneOf:
-        - $ref: "#/components/schemas/SimpleMetricResult"
-        - $ref: "#/components/schemas/KeytermsResult"
+        counts. Every metric type, keyterm family included, uses this flat
+        value/values shape.
+      $ref: "#/components/schemas/SimpleMetricResult"
 
     SimpleMetricResult:
       allOf:
@@ -494,32 +437,6 @@ components:
           allOf:
             - $ref: "#/components/schemas/ConfidenceInterval"
           description: Present only in micro-aggregate results and only when requested in the metric's params.
-
-    KeytermsResult:
-      allOf:
-        - $ref: "#/components/schemas/ResolvedMetric"
-      type: object
-      required: [recall, precision, f1]
-      properties:
-        recall:
-          type: object
-          required: [value, num_matches, num_ref_terms]
-          properties:
-            value: { type: number }
-            num_matches: { type: integer, description: Matched reference key-term occurrences. Relaxed matches when the metric's cer_threshold > 0. }
-            num_ref_terms: { type: integer, description: Key-term occurrences found in the reference. }
-        precision:
-          type: object
-          required: [value, num_matches, num_false_positives]
-          properties:
-            value: { type: number }
-            num_matches: { type: integer }
-            num_false_positives: { type: integer, description: Hypothesis key-term occurrences with no reference counterpart. }
-        f1:
-          type: object
-          required: [value]
-          properties:
-            value: { type: number }
 
     MetricsRequest:
       type: object

@@ -18,12 +18,14 @@
         "normalized": true
       }
     },
-    { "metric_id": "keyterms:drugs", "type": "keyterms",
-      "params": {
-        "alignment": "levenshtein",
-        "standardization": "default", "tokenization": "key_term", "normalization": "default",
-        "vocabulary": "drugs", "cer_threshold": 0.0
-      }
+    { "metric_id": "keyterm_recall:drugs", "type": "keyterm_recall",
+      "params": { "alignment": "levenshtein", "standardization": "default", "tokenization": "key_term", "normalization": "default", "vocabulary": "drugs", "normalized": true, "allow_subset_matches": false, "partial_credit": false }
+    },
+    { "metric_id": "keyterm_precision:drugs", "type": "keyterm_precision",
+      "params": { "alignment": "levenshtein", "standardization": "default", "tokenization": "key_term", "normalization": "default", "vocabulary": "drugs", "normalized": true, "allow_subset_matches": false, "partial_credit": false }
+    },
+    { "metric_id": "keyterm_fscore:drugs", "type": "keyterm_fscore",
+      "params": { "alignment": "levenshtein", "standardization": "default", "tokenization": "key_term", "normalization": "default", "vocabulary": "drugs", "normalized": true, "allow_subset_matches": false, "partial_credit": false, "beta": 1.0 }
     },
     { "metric_id": "insertion_rate", "type": "insertion_rate",
       "params": {
@@ -49,12 +51,22 @@
         "values": { "num_edits": 2, "ref_length": 57 }
       },
       {
-        "metric_id": "keyterms:drugs", "type": "keyterms",
-        "params": { "alignment": "levenshtein", "standardization": "default", "tokenization": "key_term", "normalization": "default", "vocabulary": "drugs", "cer_threshold": 0.0 },
-        // num_matches = exact matches here; relaxed matches when cer_threshold > 0
-        "recall":    { "value": 1.0, "num_matches": 1, "num_ref_terms": 1 },
-        "precision": { "value": 1.0, "num_matches": 1, "num_false_positives": 0 },
-        "f1":        { "value": 1.0 }
+        "metric_id": "keyterm_recall:drugs", "type": "keyterm_recall",
+        "params": { "alignment": "levenshtein", "standardization": "default", "tokenization": "key_term", "normalization": "default", "vocabulary": "drugs", "normalized": true, "allow_subset_matches": false, "partial_credit": false },
+        "value": 1.0,
+        "values": { "num_matches": 1, "num_ref_terms": 1 }
+      },
+      {
+        "metric_id": "keyterm_precision:drugs", "type": "keyterm_precision",
+        "params": { "alignment": "levenshtein", "standardization": "default", "tokenization": "key_term", "normalization": "default", "vocabulary": "drugs", "normalized": true, "allow_subset_matches": false, "partial_credit": false },
+        "value": 1.0,
+        "values": { "num_matches": 1, "num_false_positives": 0 }
+      },
+      {
+        "metric_id": "keyterm_fscore:drugs", "type": "keyterm_fscore",
+        "params": { "alignment": "levenshtein", "standardization": "default", "tokenization": "key_term", "normalization": "default", "vocabulary": "drugs", "normalized": true, "allow_subset_matches": false, "partial_credit": false, "beta": 1.0 },
+        "value": 1.0,
+        "values": {}
       },
       {
         "metric_id": "insertion_rate", "type": "insertion_rate",

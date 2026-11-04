@@ -10,8 +10,10 @@
     // params omitted -> per-type registered defaults (default/default/default)
     { "metric_id": "wer", "type": "wer", "params": { "confidence_interval": { "seed": 42 } } },
     { "metric_id": "cer", "type": "cer", "params": {} },
-    // kt-family: tokenization defaults to "key_term"
-    { "metric_id": "keyterms:drugs", "type": "keyterms", "params": { "vocabulary": "drugs" } },
+    // keyterm family: tokenization defaults to "key_term"
+    { "metric_id": "keyterm_recall:drugs", "type": "keyterm_recall", "params": { "vocabulary": "drugs" } },
+    { "metric_id": "keyterm_precision:drugs", "type": "keyterm_precision", "params": { "vocabulary": "drugs" } },
+    { "metric_id": "keyterm_fscore:drugs", "type": "keyterm_fscore", "params": { "vocabulary": "drugs" } },
     { "metric_id": "insertion_rate", "type": "insertion_rate", "params": {} }
   ],
   "vocabularies": { "drugs": { "terms": ["aspirin", "ibuprofen"] } }
