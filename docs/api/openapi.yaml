@@ -337,7 +337,7 @@ components:
     PerSpec:
       description: >
         Punctuation error rate. Registered default pipeline uses the
-        "with_punctuation" tokenizer. The envelope `alignment` field is
+        "with_punctuation" tokenizer. params.alignment is
         informational only for this metric.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
@@ -357,7 +357,7 @@ components:
     InsertionRateSpec:
       description: >
         Insertion rate aggregated over examples (insertions / reference tokens).
-        Unlike wer/cer, the envelope `alignment` field is functional here: it is
+        Unlike wer/cer, params.alignment is functional here: it is
         a registry parameter selecting the insertion-counting backend
         (levenshtein or error_align).
       allOf:
@@ -378,7 +378,7 @@ components:
     ExampleInsertionRateSpec:
       description: >
         Fraction of examples containing at least one qualifying insertion run.
-        The envelope `alignment` field is functional here: it is a registry
+        params.alignment is functional here: it is a registry
         parameter selecting the insertion-counting backend (levenshtein or
         error_align).
       allOf:
