@@ -313,7 +313,9 @@ components:
         Shared params for the keyterm_* metric family (registry: ktr, ktp, ktf,
         kter, rktr, ktfpr, ktcer). Registered default pipeline uses the
         "key_term" tokenizer. All family members are flat, first-class metrics
-        with the uniform value/values result shape.
+        with the uniform value/values result shape. params.alignment is not
+        applicable to this family: the registry metrics take no alignment
+        parameter.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
