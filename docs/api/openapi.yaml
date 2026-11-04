@@ -472,60 +472,11 @@ components:
         with every default applied. `params` carries the flattened pipeline
         stage names, alignment, confidence interval, and type-specific
         parameters, all resolved. Echoed in the response `metrics` array, in
-        each `aggregated.micro[i]`, and in each `per_example[].metrics[i]`.
+        each `aggregated.micro[i]`.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
         metric_id: { type: string, description: "Echoed from the request, or the generated UUID." }
-
-    Op:
-      type: object
-      description: One alignment operation (as serialized by Op.to_dict()).
-      required: [type]
-      properties:
-        type: { type: string, enum: [MATCH, INSERT, DELETE, SUBSTITUTE] }
-        ref:
-          type: [string, "null"]
-          description: Reference token (or fragment, for error_align). Null for INSERT.
-        hyp:
-          type: [string, "null"]
-          description: Hypothesis token (or fragment). Null for DELETE.
-        ref_token_idx: { type: [integer, "null"], description: Token index in the reference; null when the op consumes no reference token. }
-        hyp_token_idx: { type: [integer, "null"], description: Token index in the hypothesis; null when the op consumes no hypothesis token (always null for error_align). }
-        ref_span:
-          type: [array, "null"]
-          items: { type: integer }
-          minItems: 2
-          maxItems: 2
-          description: "[start, stop) character span into the standardized reference."
-        hyp_span:
-          type: [array, "null"]
-          items: { type: integer }
-          minItems: 2
-          maxItems: 2
-          description: "[start, stop) character span into the standardized hypothesis."
-        hyp_left_partial: { type: boolean, description: Hypothesis fragment cropped on the left. }
-        hyp_right_partial: { type: boolean }
-        ref_left_partial: { type: boolean }
-        ref_right_partial: { type: boolean }
-
-    AlignmentResult:
-      type: object
-      description: A full alignment for one pair.
-      required: [alignment, standardization, tokenization, normalization, ops, num_matches, num_substitutions, num_insertions, num_deletions, num_edits]
-      properties:
-        alignment: { $ref: "#/components/schemas/AlignmentSelector" }
-        standardization: { type: string, description: Resolved standardizer stage used. }
-        tokenization: { type: string, description: Resolved tokenizer stage used. }
-        normalization: { type: string, description: Resolved normalizer stage used. }
-        ops:
-          type: array
-          items: { $ref: "#/components/schemas/Op" }
-        num_matches: { type: integer }
-        num_substitutions: { type: integer }
-        num_insertions: { type: integer }
-        num_deletions: { type: integer }
-        num_edits: { type: integer }
 
     ConfidenceInterval:
       type: object
@@ -618,21 +569,6 @@ components:
           type: object
           additionalProperties: { $ref: "#/components/schemas/VocabularyDefinition" }
           description: Request-scoped vocabularies, referenced by name from metrics. The config's built-in vocabularies (e.g. orthographically_complex_terms under base) need no definition; the vocabulary catalog itself is owned by a separate service.
-        return_examples:
-          type: boolean
-          default: false
-          description: Include per-example metric results (the `per_example` array). Large; opt-in.
-        return_alignments:
-          type: boolean
-          default: false
-          description: >
-            Include per-example alignments (per_example[i].alignments). One alignment per
-            distinct (alignment, standardization, tokenization, normalization)
-            combination used by the requested metrics; keyed by alignment
-            name, suffixed
-            "@<standardization>:<tokenization>:<normalization>" on collision.
-            Large; opt-in.
-
     MetricsResponse:
       type: object
       required: [config, metrics, aggregated]
@@ -655,23 +591,6 @@ components:
               type: array
               description: One micro-aggregated result per requested metric, in request order. Join to the request by `metric_id`.
               items: { $ref: "#/components/schemas/MetricResult" }
-        per_example:
-          type: array
-          description: Present only when return_examples is true. The per-example view of the results; `aggregated` is the corpus-level view.
-          items:
-            type: object
-            required: [id, metrics]
-            properties:
-              id: { type: [string, "null"] }
-              metrics:
-                type: array
-                items: { $ref: "#/components/schemas/MetricResult" }
-              alignments:
-                type: object
-                additionalProperties: { $ref: "#/components/schemas/AlignmentResult" }
-                description: Present only when return_alignments is true. Keyed by alignment name (see return_alignments).
-
-
 
     MetricTypeCatalogEntry:
       type: object

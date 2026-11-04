@@ -1,4 +1,4 @@
-// Example: POST /v1/metrics (maximal)
+// Example: POST /v1/metrics
 // All response values computed live against config "base".
 {
   "config": "base",                      // pipeline+vocabulary namespace; default "base"
@@ -14,7 +14,5 @@
     { "metric_id": "keyterms:drugs", "type": "keyterms", "params": { "vocabulary": "drugs" } },
     { "metric_id": "insertion_rate", "type": "insertion_rate", "params": {} }
   ],
-  "vocabularies": { "drugs": { "terms": ["aspirin", "ibuprofen"] } },
-  "return_examples": true,
-  "return_alignments": true
+  "vocabularies": { "drugs": { "terms": ["aspirin", "ibuprofen"] } }
 }
