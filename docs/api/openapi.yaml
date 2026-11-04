@@ -77,10 +77,10 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
 
-# schemas:  # abstract → detailed
+# schemas:
 #   Problem                      # error contract (cross-cutting)
-#   MetricsRequest               # ← the request document
-#   MetricsResponse              # ← the response document
+#   MetricsRequest               # ← the metrics request document
+#   MetricsResponse              # ← the metrics response document
 #   PerExampleMetricsResult       #   ↳ part of the response
 #   PerExampleMetricAlignmentRef #     ↳ part of that
 #   AlignmentResult              #       ↳ what the ref points to
@@ -95,7 +95,6 @@ paths:
 #   Example, VocabularySpec      # ← request parts
 #   AlignmentSpec                #   ↳ part of metric params
 #   MetricTypeCatalogEntry       # catalog leaf
-
 
 components:
   schemas:
