@@ -136,13 +136,15 @@ components:
           type: array
           items: { type: string }
           description: Multi-word terms allowed. Matched greedily (Aho-Corasick) after the pipeline applied to the metric.
-        extractor:
+        vocabulary_id:
           type: string
-          enum: [orthographically_complex]
-          description: Built-in extractor that auto-extracts terms from the reference texts (acronyms, alphanumerics, hyphen compounds).
+          description: >
+            Identifier of a vocabulary served by the external vocabularies
+            service (its /vocabularies endpoint); the term list is fetched
+            from there.
       anyOf:
         - required: [terms]
-        - required: [extractor]
+        - required: [vocabulary_id]
 
     AlignmentSelector:
       type: string
@@ -333,7 +335,7 @@ components:
           type: object
           required: [vocabulary]
           properties:
-            vocabulary: { type: string, description: "Vocabulary name: defined in the request's vocabularies, or config-owned (e.g. orthographically_complex_terms)." }
+            vocabulary: { type: string, description: "Vocabulary name: defined in the request's vocabularies, or config-owned (e.g. orthographically_complex_terms). A name matching a built-in extractor (orthographically_complex) implicitly uses that extractor: terms are auto-extracted from the reference texts (acronyms, alphanumerics, hyphen compounds)." }
             normalized: { type: boolean, default: true }
             allow_subset_matches:
               type: boolean
