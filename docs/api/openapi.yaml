@@ -541,9 +541,13 @@ components:
       type: object
       required: [reference, hypothesis]
       properties:
-        id:
+        example_id:
           type: [string, "null"]
-          description: Client-assigned identifier, echoed in the response. Must be unique within a request.
+          description: >
+            Client-assigned identifier, echoed in the response's
+            per_example[].example_id. Must be unique within a request.
+            When omitted, the server assigns the request ordinal ("0",
+            "1", ...).
         reference: { type: string }
         hypothesis: { type: string }
 

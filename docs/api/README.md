@@ -100,7 +100,7 @@ if [m["metric_id"] for m in resp["metrics"]] != ids:
 if [m["metric_id"] for m in resp["aggregated"]["micro"]] != ids:
     failed.append("aggregated.micro id echo")
 if req.get("return_metrics_per_example"):
-    ex_ids = [e.get("id", str(i)) for i, e in enumerate(req["examples"])]
+    ex_ids = [e.get("example_id", str(i)) for i, e in enumerate(req["examples"])]
     per_ex = resp.get("per_example", [])
     if [e["example_id"] for e in per_ex] != ex_ids:
         failed.append("per_example example_id echo")

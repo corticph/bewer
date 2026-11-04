@@ -4,12 +4,12 @@
   "config": "base", // pipeline+vocabulary namespace; default "base"
   "examples": [
     {
-      "id": "D3",
+      "example_id": "D3",
       "reference": "the patient has a dry cough today",
       "hypothesis": "the patient has a dry cough to day"
     },
     {
-      "id": "D4",
+      "example_id": "D4",
       "reference": "prescribe aspirin 500 mg",
       "hypothesis": "prescribe aspirin 500mg"
     }
