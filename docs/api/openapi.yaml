@@ -19,8 +19,7 @@ info:
 
     Pipeline resolution order for each metric: request override -> the metric
     type's registered default (per -> with_punctuation; ktr/ktp/ktf/kter/ktfpr/
-    ktcer/rktr -> key_term; orthographically_complex_term_* ->
-    orthographically_complex_term + cased; all others -> default). The server
+    ktcer/rktr -> key_term; all others -> default). The server
     passes the override through to the metric registry, which fills the rest.
 servers:
   - url: /v1
@@ -184,7 +183,6 @@ components:
         - $ref: "#/components/schemas/ExampleInsertionRateSpec"
         - $ref: "#/components/schemas/BuwSpec"
         - $ref: "#/components/schemas/KeytermMetricSpec"
-        - $ref: "#/components/schemas/OrthoTermSpec"
         - $ref: "#/components/schemas/SummarySpec"
 
     MetricSpecBase:
@@ -296,31 +294,6 @@ components:
             normalized: *normalized
       required: [type]
 
-    BuwSpec:
-      description: >
-        WER restricted to vocabulary ("b_wer") or out-of-vocabulary ("u_wer")
-        tokens (Le et al. 2021 protocol). values: num_biased_edits and
-        num_biased_ref_tokens (b_wer), num_unbiased_edits and
-        num_unbiased_ref_tokens (u_wer).
-      allOf:
-        - $ref: "#/components/schemas/MetricSpecBase"
-      properties:
-        type: { enum: [b_wer, u_wer] }
-        params:
-          type: object
-          required: [vocabulary]
-          properties:
-            vocabulary: &vocabulary
-              type: string
-              description: >
-                Vocabulary name: defined in the request's vocabularies, or
-                config-owned (e.g. orthographically_complex_terms). A name matching
-                a built-in extractor (orthographically_complex) implicitly uses that
-                extractor: terms are auto-extracted from the reference texts
-                (acronyms, alphanumerics, hyphen compounds).
-            normalized: *normalized
-      required: [type]
-
     KeytermMetricSpec:
       description: >
         Shared params for the keyterm_* metric family (registry: ktr, ktp, ktf,
@@ -341,7 +314,14 @@ components:
             the F-score beta), keyterm_error_rate -> kter,
             keyterm_relaxed_recall -> rktr (params.threshold),
             keyterm_false_positive_rate -> ktfpr (partial_credit must be
-            true), keyterm_cer -> ktcer. values per type: keyterm_recall
+            true), keyterm_cer -> ktcer. Orthographically-complex term
+            metrics (registry orthographically_complex_term_recall/
+            precision/fscore) are expressed as regular keyterm metrics:
+            vocabulary "orthographically_complex_terms" (config-owned,
+            auto-extracted from references) with tokenization
+            "orthographically_complex_term" and normalization "cased"
+            - the pipeline overrides that recipe implies. values per type:
+            keyterm_recall
             {num_matches, num_ref_terms}; keyterm_precision {num_matches,
             num_false_positives}; keyterm_fscore {}; keyterm_error_rate
             {num_errors, num_key_terms}; keyterm_relaxed_recall
@@ -352,7 +332,14 @@ components:
           type: object
           required: [vocabulary]
           properties:
-            vocabulary: *vocabulary
+            vocabulary: &vocabulary
+              type: string
+              description: >
+                Vocabulary name: defined in the request's vocabularies, or
+                config-owned (e.g. orthographically_complex_terms). A name matching
+                a built-in extractor (orthographically_complex) implicitly uses that
+                extractor: terms are auto-extracted from the reference texts
+                (acronyms, alphanumerics, hyphen compounds).
             normalized: *normalized
             allow_subset_matches: &allow_subset_matches
               type: boolean
@@ -377,35 +364,22 @@ components:
                 only); 0 = exact token matching.
       required: [type]
 
-    OrthoTermSpec:
+    BuwSpec:
       description: >
-        Orthographically-complex term metrics: keyterm recall/precision/F-score
-        under the orthographically_complex_term tokenizer, the cased normalizer,
-        and the config's auto-extracted vocabulary (registry:
-        orthographically_complex_term_recall/precision/fscore). Distinct metric
-        types, not a variant flag, because the pipeline defaults differ.
+        WER restricted to vocabulary ("b_wer") or out-of-vocabulary ("u_wer")
+        tokens (Le et al. 2021 protocol). values: num_biased_edits and
+        num_biased_ref_tokens (b_wer), num_unbiased_edits and
+        num_unbiased_ref_tokens (u_wer).
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
-        type:
-          type: string
-          enum: [orthographically_complex_term_recall, orthographically_complex_term_precision, orthographically_complex_term_fscore]
+        type: { enum: [b_wer, u_wer] }
         params:
           type: object
+          required: [vocabulary]
           properties:
-            vocabulary:
-              type: string
-              default: orthographically_complex_terms
-              description: >
-                Vocabulary name: defined in the request's vocabularies, or
-                config-owned (e.g. orthographically_complex_terms). A name matching
-                a built-in extractor (orthographically_complex) implicitly uses that
-                extractor: terms are auto-extracted from the reference texts
-                (acronyms, alphanumerics, hyphen compounds).
+            vocabulary: *vocabulary
             normalized: *normalized
-            allow_subset_matches: *allow_subset_matches
-            partial_credit: *partial_credit
-            beta: *beta
       required: [type]
 
     SummarySpec:
