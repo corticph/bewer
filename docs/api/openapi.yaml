@@ -125,7 +125,7 @@ components:
       type: object
       required: [examples, metrics]
       properties:
-        config:
+        config: &config
           type: string
           default: base
           description: Registered config preset ("base", "en", "da", "de", "fr"). Resolves pipeline stage names and owns vocabularies.
@@ -146,7 +146,7 @@ components:
       type: object
       required: [config, metrics, aggregated]
       properties:
-        config: { type: string, description: The config preset used. }
+        config: *config
         metrics:
           type: array
           description: Fully resolved metric configurations, in request order; each element carries the request's `metric_id` (or the generated UUID).
