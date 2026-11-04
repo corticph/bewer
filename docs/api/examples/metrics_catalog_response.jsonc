@@ -78,7 +78,7 @@
       }
     ],
     "main_value": "value",
-    "other_values": ["num_fp", "num_ref_tokens"],  // registry names; results expose num_fp as num_false_positives only on keyterm_precision
+    "other_values": ["num_fp", "num_ref_tokens"],  // registry names; exposed as-is in results (the num_fp -> num_false_positives rename is keyterm_precision only)
     "default_standardization": "default",
     "default_tokenization": "key_term",
     "default_normalization": "default"
