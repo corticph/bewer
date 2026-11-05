@@ -308,7 +308,7 @@ components:
       oneOf:
         - $ref: "#/components/schemas/WerSpec"
         - $ref: "#/components/schemas/CerSpec"
-        - $ref: "#/components/schemas/PerSpec"
+        - $ref: "#/components/schemas/PunctuationErrorRateSpec"
         - $ref: "#/components/schemas/InsertionRateSpec"
         - $ref: "#/components/schemas/ExampleInsertionRateSpec"
         - $ref: "#/components/schemas/BiasedUnbiasedWerSpec"
@@ -364,7 +364,7 @@ components:
             normalized: *normalized
       required: [type]
 
-    PerSpec:
+    PunctuationErrorRateSpec:
       description: >
         Punctuation error rate. Registered default pipeline uses the
         "with_punctuation" tokenizer. params.alignment is
