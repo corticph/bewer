@@ -83,7 +83,7 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
 
 # Schemas are ordered abstract-to-detailed: documents first, then their
-# parts in nesting order; a reader meets each definition before its first use.
+# parts in nesting order. References point forward by design.
 
 components:
   schemas:
@@ -582,8 +582,7 @@ components:
             Values are numbers (counts/rates); example_insertion_rate's
             has_insertions is the one boolean-valued auxiliary.
         confidence_interval:
-          allOf:
-            - $ref: "#/components/schemas/ConfidenceInterval"
+          $ref: "#/components/schemas/ConfidenceInterval"
           description: Present only in micro-aggregate results and only when requested in the metric's params.
 
     ConfidenceInterval:
