@@ -78,7 +78,7 @@
       }
     ],
     "main_value": "value",
-    "other_values": ["num_fp", "num_ref_tokens"],  // exposed as-is in results (the num_fp -> num_false_positives rename is keyterm_precision only)
+    "other_values": ["num_false_positives", "num_ref_tokens"]
     "default_standardization": "default",
     "default_tokenization": "key_term",
     "default_normalization": "default"

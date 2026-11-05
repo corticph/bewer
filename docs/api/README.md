@@ -91,6 +91,7 @@ REGISTRY = {
 }
 
 # API values key -> registry attribute name, where they differ
+# API name -> implementation attribute where they differ
 VALUE_NAMES = {"num_false_positives": "num_fp"}
 
 checks, failed = 0, []
