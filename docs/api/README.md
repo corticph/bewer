@@ -227,7 +227,7 @@ What Prism is for: request validation against the schema (live 422 with a JSON p
 
 ## Workflow
 
-1. Edit `openapi.yaml` (and the example files if the contract changed).
+1. Edit `openapi.yaml` (and the example files if the contract changed). Schemas are declared abstract-to-detailed: documents first, then their parts in nesting order, so a reader meets each definition before its first use; preserve that order when adding schemas.
 2. `npx @redocly/cli lint docs/api/openapi.yaml` — must pass with only the known waiver.
 3. Run the verification script — must print `FAILED: none`.
 4. `make docs` to refresh `docs/api/api-docs.html` — the rendered bundle must track the spec. The bundle is gitignored, so staleness is invisible to git; this step is guarded by the freshness check below.

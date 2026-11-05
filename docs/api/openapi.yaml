@@ -690,8 +690,15 @@ components:
               name: { type: string }
               required: { type: boolean }
               default:
-                type: [string, number, boolean, "null"]
-                description: The parameter's default value; null when required has no default.
+                oneOf:
+                  - type: [string, number, boolean, integer]
+                  - type: array
+                    items: { type: string }
+                  - type: "null"
+                description: >
+                  The parameter's default value: a scalar, an array of strings
+                  (e.g. per's punct_chars), or null when the parameter is
+                  required and has no default.
         main_value:
           type: [string, "null"]
           description: Attribute name of the metric's main value, or null.
