@@ -1,6 +1,6 @@
 // Example response: GET /v1/metrics (metric-type catalog)
-// Values generated live from the metric registry; three representative
-// entries shown out of the full catalog.
+// Three representative entries from the full catalog.
+// All values (params, defaults, value names) verified against the live implementation.
 [
   {
     "type": "wer",
@@ -13,7 +13,7 @@
         "default": true
       }
     ],
-    "main_value": "value",  // registry attribute name of the main value
+    "main_value": "value",  // name of the main value attribute
     "other_values": ["num_edits", "ref_length"],
     "default_standardization": "default",
     "default_tokenization": "default",
@@ -74,11 +74,11 @@
       {
         "name": "partial_credit",
         "required": false,
-        "default": true  // must be true; the registry rejects false (422)
+        "default": true  // must be true; false is rejected (422)
       }
     ],
     "main_value": "value",
-    "other_values": ["num_fp", "num_ref_tokens"],  // registry names; exposed as-is in results (the num_fp -> num_false_positives rename is keyterm_precision only)
+    "other_values": ["num_fp", "num_ref_tokens"],  // exposed as-is in results (the num_fp -> num_false_positives rename is keyterm_precision only)
     "default_standardization": "default",
     "default_tokenization": "key_term",
     "default_normalization": "default"
