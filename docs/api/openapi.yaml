@@ -541,11 +541,14 @@ components:
     ResolvedMetricSpec:
       description: >
         The fully resolved metric configuration - the request MetricSpec shape
-        with every default applied. `params` carries the flattened pipeline
-        stage names, alignment, confidence interval, and type-specific
-        parameters, all resolved. Echoed in the response `metrics` array.
+        with every default applied, validated by the same per-type schemas as
+        the request (the oneOf dispatch on MetricSpec). Type-specific params
+        present in the echo must be type-correct; the params a resolved echo
+        carries are those of the request shape with defaults applied.
+        Echoed in the response `metrics` array.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
+        - $ref: "#/components/schemas/MetricSpec"
       type: object
       required: [metric_id]
       properties:
