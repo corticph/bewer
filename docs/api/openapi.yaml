@@ -17,10 +17,10 @@ info:
     output is used for comparison (when false, the stage is bypassed for the
     distance computation).
 
-    Pipeline resolution order for each metric: request override -> the metric
-    type's registered default (per -> with_punctuation; ktr/ktp/ktf/kter/ktfpr/
-    ktcer/rktr -> key_term; all others -> default). The server
-    passes the override through to the metric registry, which fills the rest.
+    Pipeline resolution order for each metric: request override -> the
+    metric type's default pipeline (per -> with_punctuation; keyterm
+    family -> key_term; all others -> default). Defaults per type are
+    listed by GET /metrics.
 servers:
   - url: /v1
 
@@ -43,7 +43,7 @@ paths:
                 items: { $ref: "#/components/schemas/MetricTypeCatalogEntry" }
               examples:
                 catalog:
-                  summary: Three representative registry entries
+                  summary: Three representative catalog entries
                   externalValue: examples/get_metrics_response.jsonc
         "500":
           description: Internal error
@@ -74,9 +74,10 @@ paths:
             Semantic validation error. Codes: unknown_metric, unknown_vocabulary,
             unknown_pipeline, unknown_alignment (bad params.alignment algorithm
             or stage names), duplicate_metric_name, invalid_parameter (missing
-            required params, params outside the type's schema, ktfpr with
-            partial_credit=false, min_run_length < 1, confidence level outside
-            (0,1)), empty_dataset (zero evaluable examples).
+            required params, params outside the type's schema,
+            keyterm_false_positive_rate with partial_credit=false,
+            min_run_length < 1, confidence level outside (0,1)),
+            empty_dataset (zero evaluable examples).
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -86,6 +87,7 @@ paths:
 
 components:
   schemas:
+    # Problem details and request/response schemas
     Problem:
       description: >
         RFC 7807 problem details. The type URI fragment carries the
@@ -127,6 +129,41 @@ components:
               pointer:
                 type: string
                 description: RFC 6901 JSON pointer to the offending request element, e.g. "/metrics/2/params/vocabulary".
+
+    MetricTypeCatalogEntry:
+      type: object
+      required: [type, long_name, description, params, main_value, other_values, default_standardization, default_tokenization, default_normalization]
+      properties:
+        type: { type: string }
+        long_name: { type: string }
+        description: { type: string }
+        params:
+          type: array
+          items:
+            type: object
+            required: [name, required]
+            properties:
+              name: { type: string }
+              required: { type: boolean }
+              default:
+                oneOf:
+                  - type: [string, number, boolean, integer]
+                  - type: array
+                    items: { type: string }
+                  - type: "null"
+                description: >
+                  The parameter's default value: a scalar, an array of strings
+                  (e.g. per's punct_chars), or null when the parameter is
+                  required and has no default.
+        main_value:
+          type: [string, "null"]
+          description: Attribute name of the metric's main value, or null.
+        other_values:
+          type: array
+          items: { type: string }
+        default_standardization: { type: string, description: The standardizer stage the metric is registered with (applied when the request omits the field). }
+        default_tokenization: { type: string, description: The tokenizer stage the metric is registered with (applied when the request omits the field). }
+        default_normalization: { type: string, description: The normalizer stage the metric is registered with (applied when the request omits the field). }
 
     MetricsRequest:
       type: object
@@ -211,7 +248,7 @@ components:
             element's alignments map when return_alignments is true;
             metrics sharing the same alignment config reference the
             same key.
-          items: { $ref: "#/components/schemas/PerExampleMetricAlignmentRef" }
+          items: { $ref: "#/components/schemas/MetricResultWithAlignmentId" }
         alignments:
           type: object
           description: >
@@ -222,11 +259,11 @@ components:
             entries. Keys are deterministic:
             "<algorithm>@<standardization>:<tokenization>:<normalization>"
             derived from the RESOLVED config in the response's metrics[]
-            (registry defaults applied - e.g. wer's tokenizer default),
-            never from the request's explicit params alone.
+            (defaults applied), never from the request's explicit params
+            alone.
           additionalProperties: { $ref: "#/components/schemas/AlignmentResult" }
 
-    PerExampleMetricAlignmentRef:
+    MetricResultWithAlignmentId:
       description: >
         The lean MetricResult, plus the alignment reference used by this
         metric for this example.
@@ -265,7 +302,7 @@ components:
 
     AlignmentOp:
       type: object
-      description: One alignment operation (as serialized by the registry's Op.to_dict()).
+      description: One alignment operation.
       required: [type]
       properties:
         type: { type: string, enum: [MATCH, INSERT, DELETE, SUBSTITUTE] }
@@ -290,30 +327,29 @@ components:
           maxItems: 2
           description: "[start, stop) character span into the standardized hypothesis."
         hyp_left_partial: { type: boolean, description: Hypothesis fragment cropped on the left. }
-        hyp_right_partial: { type: boolean }
-        ref_left_partial: { type: boolean }
-        ref_right_partial: { type: boolean }
+        hyp_right_partial: { type: boolean, description: Hypothesis fragment cropped on the right. }
+        ref_left_partial: { type: boolean, description: Reference fragment cropped on the left. }
+        ref_right_partial: { type: boolean, description: Reference fragment cropped on the right. }
 
     MetricSpec:
       description: >
         One metric to compute. `type` selects a registered metric; type-specific
         parameters live under `params`. `metric_id` is optional and
-        client-supplied; when omitted the server generates a UUID. It is echoed
+        client-supplied; when omitted the server generates one. It is echoed
         on every result element and is the join key between request and
         response. Two metrics of the same type and params can differ in
-        pipeline or alignment (e.g. wer under two tokenizations), so provide
-        distinct ids to keep such variants addressable. Metrics are the axes
-        of the report (labeled by metric_id); examples are its rows
-        (positionally joined).
+        pipeline or alignment (e.g. wer under two tokenizations), so distinct
+        ids to keep such variants addressable. Metrics are the axes of the report
+        (labeled by metric_id); examples are its rows (positionally joined).
       oneOf:
-        - $ref: "#/components/schemas/WerSpec"
-        - $ref: "#/components/schemas/CerSpec"
+        - $ref: "#/components/schemas/WERSpec"
+        - $ref: "#/components/schemas/CERSpec"
         - $ref: "#/components/schemas/PunctuationErrorRateSpec"
         - $ref: "#/components/schemas/InsertionRateSpec"
         - $ref: "#/components/schemas/ExampleInsertionRateSpec"
         - $ref: "#/components/schemas/BiasedUnbiasedWerSpec"
         - $ref: "#/components/schemas/KeytermMetricSpec"
-        - $ref: "#/components/schemas/SummarySpec"
+        - $ref: "#/components/schemas/DatasetSummarySpec"
 
     MetricSpecBase:
       type: object
@@ -339,7 +375,7 @@ components:
             normalization: { type: string, description: Normalizer stage name from the request's config. Omitted -> per-type registered default. }
       required: [type]
 
-    WerSpec:
+    WERSpec:
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
@@ -353,7 +389,7 @@ components:
               description: true = distance over normalized tokens; false = over standardized tokens only (normalization stage bypassed).
       required: [type]
 
-    CerSpec:
+    CERSpec:
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
@@ -388,9 +424,8 @@ components:
       description: >
         Insertion rate aggregated over examples (insertions / reference tokens).
         values: num_insertions, ref_length.
-        Unlike wer/cer, params.alignment is functional here: it is
-        a registry parameter selecting the insertion-counting backend
-        (levenshtein or error_align).
+        Unlike wer/cer, params.alignment is functional here: it selects
+        the insertion-counting backend (levenshtein or error_align).
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
@@ -410,9 +445,8 @@ components:
       description: >
         Fraction of examples containing at least one qualifying insertion run.
         values: num_examples_with_insertions, num_examples.
-        params.alignment is functional here: it is a registry
-        parameter selecting the insertion-counting backend (levenshtein or
-        error_align).
+        params.alignment is functional here: it selects the
+        insertion-counting backend (levenshtein or error_align).
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
@@ -426,38 +460,18 @@ components:
 
     KeytermMetricSpec:
       description: >
-        Shared params for the keyterm_* metric family (registry: ktr, ktp, ktf,
-        kter, rktr, ktfpr, ktcer). Registered default pipeline uses the
-        "key_term" tokenizer. All family members are flat, first-class metrics
-        with the uniform value/values result shape. params.alignment applies
-        to this family (matching behavior is being added to the registry
-        metrics before the API goes live).
+        Key-term metrics: recall, precision, F-score, error rate, relaxed
+        recall, false-positive rate, and CER over a vocabulary's terms. The
+        default pipeline uses the "key_term" tokenizer. All family members
+        are flat, first-class metrics with the uniform value/values result
+        shape, and params.alignment applies to the family.
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
         type:
           type: string
           enum: [keyterm_recall, keyterm_precision, keyterm_fscore, keyterm_error_rate, keyterm_relaxed_recall, keyterm_false_positive_rate, keyterm_cer]
-          description: >
-            Maps 1:1 to registry metrics: keyterm_recall -> ktr,
-            keyterm_precision -> ktp, keyterm_fscore -> ktf (params.beta for
-            the F-score beta), keyterm_error_rate -> kter,
-            keyterm_relaxed_recall -> rktr (params.cer_threshold),
-            keyterm_false_positive_rate -> ktfpr (partial_credit must be
-            true), keyterm_cer -> ktcer. Orthographically-complex term
-            metrics (registry orthographically_complex_term_recall/
-            precision/fscore) are expressed as regular keyterm metrics:
-            vocabulary "orthographically_complex_terms" (config-owned,
-            auto-extracted from references) with tokenization
-            "orthographically_complex_term" and normalization "cased"
-            - the pipeline overrides that recipe implies. values per type:
-            keyterm_recall
-            {num_matches, num_ref_terms}; keyterm_precision {num_matches,
-            num_false_positives}; keyterm_fscore {}; keyterm_error_rate
-            {num_errors, num_key_terms}; keyterm_relaxed_recall
-            {num_relaxed_matches, num_ref_terms}; keyterm_false_positive_rate
-            {num_fp, num_ref_tokens}; keyterm_cer {num_char_edits,
-            ref_chars}.
+          description: The key-term metric type.
         params:
           type: object
           required: [vocabulary]
@@ -480,8 +494,8 @@ components:
               default: false
               description: >
                 Credit partially correct term matches. Must be true for
-                keyterm_false_positive_rate (the registry rejects false;
-                a request with false returns 422 invalid_parameter).
+                keyterm_false_positive_rate; a request with false is
+                rejected (422 invalid_parameter).
             beta:
               type: number
               default: 1.0
@@ -490,8 +504,9 @@ components:
               type: number
               default: 0.0
               description: >
-                CER threshold for relaxed matching (keyterm_relaxed_recall
-                only); 0 = exact token matching.
+                Character error rate a term may have and still count as a
+                match (keyterm_relaxed_recall only); 0 = exact token
+                matching.
       required: [type]
 
     BiasedUnbiasedWerSpec:
@@ -512,7 +527,7 @@ components:
             normalized: *normalized
       required: [type]
 
-    SummarySpec:
+    DatasetSummarySpec:
       description: >
         Corpus counts (no main value). values: num_examples, num_ref_words,
         num_ref_chars, num_hyp_words, num_hyp_chars.
@@ -556,12 +571,12 @@ components:
             type: [number, boolean]
           description: >
             All auxiliary named values; always present, may be empty (e.g.
-            keyterm_fscore, whose registry metric has no auxiliaries).
+            keyterm_fscore, which has no auxiliaries).
             Property names are defined per metric type: enumerate them via
             GET /metrics (other_values) for the metric referenced by
             metric_id. e.g. wer: {"num_edits": 4, "ref_length": 11};
             summary: {"num_examples": 12, "num_ref_words": 100, ...}. Names follow
-            the registry, except documented API-side renames:
+            the implementation, except documented API-side renames:
             keyterm_precision's num_fp is exposed as num_false_positives.
             Values are numbers (counts/rates); example_insertion_rate's
             has_insertions is the one boolean-valued auxiliary.
@@ -669,43 +684,6 @@ components:
           enum: [levenshtein, error_align]
           default: levenshtein
           description: >
-            levenshtein: token-level alignment via rapidfuzz. error_align:
-            partial-word alignment via the error-align package (ops may cover
-            fractions of words, flagged by the *_partial booleans;
-            hyp_token_idx is null for its ops).
-
-    MetricTypeCatalogEntry:
-      type: object
-      required: [type, long_name, description, params, main_value, other_values, default_standardization, default_tokenization, default_normalization]
-      properties:
-        type: { type: string }
-        long_name: { type: string }
-        description: { type: string }
-        params:
-          type: array
-          items:
-            type: object
-            required: [name, required]
-            properties:
-              name: { type: string }
-              required: { type: boolean }
-              default:
-                oneOf:
-                  - type: [string, number, boolean, integer]
-                  - type: array
-                    items: { type: string }
-                  - type: "null"
-                description: >
-                  The parameter's default value: a scalar, an array of strings
-                  (e.g. per's punct_chars), or null when the parameter is
-                  required and has no default.
-        main_value:
-          type: [string, "null"]
-          description: Attribute name of the metric's main value, or null.
-        other_values:
-          type: array
-          items: { type: string }
-        default_standardization: { type: string, description: The standardizer stage the metric is registered with (applied when the request omits the field). }
-        default_tokenization: { type: string, description: The tokenizer stage the metric is registered with (applied when the request omits the field). }
-        default_normalization: { type: string, description: The normalizer stage the metric is registered with (applied when the request omits the field). }
-
+            levenshtein: token-level alignment. error_align: partial-word
+            alignment (ops may cover fractions of words, flagged by the
+            *_partial booleans; hyp_token_idx is null for its ops).
