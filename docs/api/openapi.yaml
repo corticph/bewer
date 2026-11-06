@@ -546,7 +546,6 @@ components:
         must be type-correct. Presence of every resolved default is a
         documented server obligation, not schema-enforced.
       allOf:
-        - $ref: "#/components/schemas/MetricSpecBase"
         - $ref: "#/components/schemas/MetricSpec"
       type: object
       required: [metric_id]
