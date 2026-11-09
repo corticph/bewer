@@ -1,4 +1,4 @@
-// Example: POST /v1/metrics
+// Example: POST /v1/evaluations
 // All response values computed live against config "base".
 {
   "config": "base", // pipeline+vocabulary namespace; default "base"
@@ -30,24 +30,24 @@
       "type": "cer",
       "params": {}
     },
-    // keyterm family: tokenization defaults to "key_term"
+    // key-term family: tokenization defaults to "key_term"
     {
-      "metric_id": "keyterm_recall:drugs",
-      "type": "keyterm_recall",
+      "metric_id": "key_term_recall:drugs",
+      "type": "key_term_recall",
       "params": {
         "vocabulary": "drugs"
       }
     },
     {
-      "metric_id": "keyterm_precision:drugs",
-      "type": "keyterm_precision",
+      "metric_id": "key_term_precision:drugs",
+      "type": "key_term_precision",
       "params": {
         "vocabulary": "drugs"
       }
     },
     {
-      "metric_id": "keyterm_fscore:drugs",
-      "type": "keyterm_fscore",
+      "metric_id": "key_term_fscore:drugs",
+      "type": "key_term_fscore",
       "params": {
         "vocabulary": "drugs"
       }
@@ -67,5 +67,5 @@
     }
   },
   "return_metrics_per_example": true, // include per_example
-  "return_alignments": true // include deduplicated alignments per example (requires return_metrics_per_example)
+  "return_alignments": true // include per-example alignments + top-level alignment configs (independent flag)
 }

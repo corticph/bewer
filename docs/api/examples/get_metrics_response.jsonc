@@ -1,86 +1,104 @@
-// Example response: GET /v1/metrics (metric-type catalog)
+// Example response: GET /v1/metrics?config=base (metric-type catalog)
 // Three representative entries from the full catalog.
-// All values (params, defaults, value names) verified against the live implementation.
-[
-  {
-    "type": "wer",
-    "long_name": "Word Error Rate",
-    "description": "Word error rate (WER) is computed as the word-level edit distance between the reference and hypothesis texts, divided by the total number of words in the reference texts.",
-    "params": [
-      {
-        "name": "normalized",
-        "required": false,
-        "default": true
-      }
-    ],
-    "main_value": "value",  // name of the main value attribute
-    "other_values": ["num_edits", "ref_length"],
-    "default_standardization": "default",
-    "default_tokenization": "default",
-    "default_normalization": "default"
-  },
-  {
-    "type": "keyterm_recall",
-    "long_name": "Key-Term Recall",
-    "description": "Key term recall (KTR) is computed as TP / (TP + FN). When partial_credit=False (default, exact-match view), each key term occurrence is treated as a single unit: TP if every constituent token is correctly transcribed, FN otherwise. When partial_credit=True (partial-credit view), TP and FN are counted at the token-position level within key term spans, giving proportional credit for partially correct multi-token terms. KTR is the complement of KTER (Key-Term Error Rate): KTR = 1 - KTER.",
-    "params": [
-      {
-        "name": "vocabulary",
-        "required": true,
-        "default": null
+// Stage enums and defaults are resolved against config "base".
+{
+  "config": "base",
+  "metrics": [
+    {
+      "type": "wer",
+      "long_name": "Word Error Rate",
+      "description": "Word error rate (WER) is computed as the word-level edit distance between the reference and hypothesis texts, divided by the total number of words in the reference texts.",
+      "params_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "standardization": { "type": "string", "enum": ["default", "none"], "default": "default" },
+          "tokenization": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "default" },
+          "normalization": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
+          "alignment": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "algorithm": { "type": "string", "enum": ["levenshtein", "error_align"], "default": "levenshtein" } }
+          },
+          "confidence_interval": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "level": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "default": 0.95 },
+              "method": { "type": "string", "enum": ["percentile_bootstrap"], "default": "percentile_bootstrap" },
+              "num_samples": { "type": "integer", "minimum": 1, "maximum": 10000, "default": 1000 },
+              "seed": { "type": ["integer", "null"], "default": null }
+            }
+          }
+        }
       },
-      {
-        "name": "normalized",
-        "required": false,
-        "default": true
+      "has_main_value": true,
+      "higher_is_better": false,
+      "values": [
+        { "name": "num_edits", "type": "integer", "description": "Word-level edit distance (substitutions + insertions + deletions)." },
+        { "name": "ref_length", "type": "integer", "description": "Number of reference tokens." }
+      ],
+      "supports_confidence_interval": true,
+      "supported_alignments": ["levenshtein", "error_align"]
+    },
+    {
+      "type": "key_term_recall",
+      "long_name": "Key-Term Recall",
+      "description": "Key term recall (KTR) is computed as TP / (TP + FN). When partial_credit=False (default, exact-match view), each key term occurrence is treated as a single unit: TP if every constituent token is correctly transcribed, FN otherwise. When partial_credit=True (partial-credit view), TP and FN are counted at the token-position level within key term spans, giving proportional credit for partially correct multi-token terms. KTR is the complement of KTER (Key-Term Error Rate): KTR = 1 - KTER.",
+      "params_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["vocabulary"],
+        "properties": {
+          "vocabulary": { "type": "string", "examples": ["orthographically_complex_terms"] }, // built-ins; request vocabularies also valid
+          "allow_subset_matches": { "type": "boolean", "default": false },
+          "partial_credit": { "type": "boolean", "default": false },
+          "standardization": { "type": "string", "enum": ["default", "none"], "default": "default" },
+          "tokenization": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "key_term" }, // key-term family default
+          "normalization": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
+          "alignment": { "$comment": "as for wer" },
+          "confidence_interval": { "$comment": "as for wer" }
+        }
       },
-      {
-        "name": "allow_subset_matches",
-        "required": false,
-        "default": false
+      "has_main_value": true,
+      "higher_is_better": true,
+      "values": [
+        { "name": "num_matches", "type": "integer", "description": "True positives: correctly transcribed key-term occurrences (token positions under partial_credit)." },
+        { "name": "num_ref_terms", "type": "integer", "description": "Key-term occurrences in the references (TP + FN)." }
+      ],
+      "supports_confidence_interval": true,
+      "supported_alignments": ["levenshtein", "error_align"]
+    },
+    {
+      "type": "key_term_false_positive_rate",
+      "long_name": "Key-Term False-Positive Rate",
+      "description": "Key term false-positive rate (KTFPR) measures spurious key term detections relative to the total number of reference tokens: FPR = FP^[+] / N_R, where FP^[+] is the number of mismatched token positions inside hypothesis key term occurrences and N_R is the total reference token count. Only defined for the partial-credit view (partial_credit=True): the exact-match view counts FP at the occurrence level, not the token-position level, so dividing by N_R has no principled interpretation.",
+      "params_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["vocabulary"],
+        "properties": {
+          "vocabulary": { "type": "string", "examples": ["orthographically_complex_terms"] },
+          "allow_subset_matches": { "type": "boolean", "default": false },
+          "partial_credit": { "const": true, "default": true }, // only the partial-credit view is defined
+          "standardization": { "type": "string", "enum": ["default", "none"], "default": "default" },
+          "tokenization": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "key_term" },
+          "normalization": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
+          "alignment": { "$comment": "as for wer" },
+          "confidence_interval": { "$comment": "as for wer" }
+        }
       },
-      {
-        "name": "partial_credit",
-        "required": false,
-        "default": false
-      }
-    ],
-    "main_value": "value",
-    "other_values": ["num_matches", "num_ref_terms"],
-    "default_standardization": "default",
-    "default_tokenization": "key_term",  // keyterm family default tokenizer
-    "default_normalization": "default"
-  },
-  {
-    "type": "keyterm_false_positive_rate",
-    "long_name": "Key-Term False-Positive Rate",
-    "description": "Key term false-positive rate (KTFPR) measures spurious key term detections relative to the total number of reference tokens: FPR = FP^[+] / N_R, where FP^[+] is the number of mismatched token positions inside hypothesis key term occurrences and N_R is the total reference token count. Only defined for the partial-credit view (partial_credit=True): the exact-match view counts FP at the occurrence level, not the token-position level, so dividing by N_R has no principled interpretation.",
-    "params": [
-      {
-        "name": "vocabulary",
-        "required": true,
-        "default": null
-      },
-      {
-        "name": "normalized",
-        "required": false,
-        "default": true
-      },
-      {
-        "name": "allow_subset_matches",
-        "required": false,
-        "default": false
-      },
-      {
-        "name": "partial_credit",
-        "required": false,
-        "default": true  // must be true; false is rejected (422)
-      }
-    ],
-    "main_value": "value",
-    "other_values": ["num_false_positives", "num_ref_tokens"]
-    "default_standardization": "default",
-    "default_tokenization": "key_term",
-    "default_normalization": "default"
-  }
-]
+      "has_main_value": true,
+      "higher_is_better": false,
+      "values": [
+        { "name": "num_false_positives", "type": "integer", "description": "Mismatched token positions inside hypothesis key-term occurrences." },
+        { "name": "num_ref_tokens", "type": "integer", "description": "Total reference tokens." }
+      ],
+      "supports_confidence_interval": true,
+      "supported_alignments": ["levenshtein", "error_align"]
+    }
+  ]
+}

@@ -1,14 +1,16 @@
 # BeWER REST API specification
 
-The OpenAPI 3.1 spec for the `/metrics` endpoint lives in `openapi.yaml`; request/response examples with real, registry-verified values live in `examples/`. All tooling is run from the repository root (or `docs/api/` with adjusted paths).
+The OpenAPI 3.1 spec lives in `openapi.yaml`; request/response examples with real, registry-verified values live in `examples/`. All tooling is run from the repository root (or `docs/api/` with adjusted paths).
 
 ## Contract at a glance
 
-Single compute endpoint, `POST /metrics` (plus `GET /metrics` for the metric-type catalog). Request: `config` (registry preset), `examples` (ref/hyp pairs), `metrics` (each: `metric_id` optional client id, `type`, `params` — the flattened pipeline stages, `alignment`, `confidence_interval`, and type-specific parameters all under `params`), `vocabularies` (inline `terms`, or `vocabulary_ids` referencing the external vocabularies service).
+Discovery: `GET /configs` and `GET /configs/{config_name}` (stage names and built-in vocabularies), `GET /metrics` and `GET /metrics/{metric_type}` (metric-type catalog resolved against `?config=`; each entry carries a JSON Schema for its `params`). Compute: `POST /evaluations`.
 
-Response: `metrics[]` (fully resolved configurations) and `aggregated.micro[]` (lean results: `metric_id` + `value` + `values` — always present, possibly empty — plus `confidence_interval` when requested). Results carry no config; resolve `metric_id` against `metrics[]`. With `return_metrics_per_example: true`, `per_example[]` adds one element per request example — `example_id` + nested `metrics[]` (lean results, request metric order). With `return_alignments: true` additionally an `alignments` map per example: one entry per *distinct* alignment (keyed `"<algorithm>@<standardization>:<tokenization>:<normalization>"`), referenced from every metric result's `alignment_id` field — N metrics may share 1..N alignments, deduplicated here. Errors are RFC 7807 `application/problem+json` (400 malformed, 422 semantic).
+Request: `config` (registry preset), `examples` (ref/hyp pairs; `example_id` on all or none), `metrics` (each: `metric_id` optional client id, `type`, `params` — the flattened pipeline stages, `alignment`, `confidence_interval`, and type-specific parameters all under `params`; unknown fields rejected), `vocabularies` (inline `terms`, or `vocabulary_ids` referencing the external vocabularies service).
 
-Keyterm metrics are flat first-class types (`keyterm_recall`, `keyterm_precision`, `keyterm_fscore`, `keyterm_error_rate`, `keyterm_relaxed_recall`, `keyterm_false_positive_rate`, `keyterm_cer`) — no composite result objects. Orthographically-complex term metrics are regular keyterm metrics with the `orthographically_complex_terms` vocabulary plus the `orthographically_complex_term` tokenizer and `cased` normalizer overrides.
+Response: `metrics[]` (fully resolved configurations) and `aggregated.micro[]` (lean results: `metric_id` + `value` — null without a main value or when undefined — + `values` — always present, possibly empty — plus `confidence_interval` when requested). Resolve `metric_id` against `metrics[]`. Setting `return_metrics_per_example` or `return_alignments` (independent flags) adds `per_example[]`, one element per request example with `example_id`. `return_metrics_per_example` adds the example's `metrics[]` (request metric order). `return_alignments` adds the example's `alignments` map plus a top-level `alignments` map: one entry per *distinct* alignment config (algorithm and three stages) under an opaque id, listing the `metric_ids` that use it. Per-example alignments are keyed by the same ids. The reserved stage name `none` skips standardization or normalization; it maps one-to-one to BeWER's reserved `none` stages. Errors are RFC 9457 `application/problem+json` with a `code` field (400 malformed, 413 too large, 422 semantic, 429, 500, 502/503 vocabularies service).
+
+Key-term metrics are flat first-class types (`key_term_recall`, `key_term_precision`, `key_term_fscore`, `key_term_error_rate`, `key_term_relaxed_recall`, `key_term_false_positive_rate`, `key_term_cer`). Orthographically-complex term metrics are regular key-term metrics with the `orthographically_complex_terms` vocabulary plus the `orthographically_complex_term` tokenizer and `cased` normalizer overrides.
 
 ## Tools
 
@@ -28,161 +30,17 @@ Run after every spec edit:
 npx @redocly/cli lint docs/api/openapi.yaml
 ```
 
-A clean run ends with `Woohoo! Your API description is valid.` The spec currently carries **1 known warning**: `operation-4xx-response` on `GET /metrics` — a static catalog lookup with no client-controlled input, so no 4xx is honestly reachable. We waive it rather than document a fabricated error. Any *new* warning or error should be fixed or consciously waived before committing.
+A clean run ends with `Woohoo! Your API description is valid.` The spec currently carries **1 known warning**: `operation-4xx-response` on `GET /configs` — a static listing with no client-controlled input, so no 4xx is honestly reachable. We waive it rather than document a fabricated error. Any *new* warning or error should be fixed or consciously waived before committing.
 
 ## Verify the examples
 
-The example files are hand-written but every value in them must equal live BeWER computation. The verification script (kept in this README, not a committed script) re-computes all values and diffs against `examples/post_metrics_response.jsonc`:
+The example files are hand-written but every value in them must equal live BeWER computation. `verify_examples.py` recomputes all values, intervals, and alignments from `examples/post_evaluations_request.jsonc` and diffs them against `examples/post_evaluations_response.jsonc`:
 
 ```bash
-poetry run python - <<'PYEOF'
-import json, pathlib, re
-
-def strip_comments(text):
-    # jsonc -> json: drop // comments, including trailing ones after JSON
-    # content. Our files never contain // inside string values.
-    out = []
-    for line in text.splitlines():
-        in_str = False
-        res = ""
-        i = 0
-        while i < len(line):
-            c = line[i]
-            if c == '"':
-                in_str = not in_str
-            if not in_str and c == "/" and i + 1 < len(line) and line[i + 1] == "/":
-                break
-            res += c
-            i += 1
-        out.append(res.rstrip())
-    return "\n".join(out)
-
-d = pathlib.Path("docs/api/examples")
-req = json.loads(strip_comments((d / "post_metrics_request.jsonc").read_text()))
-resp = json.loads(strip_comments((d / "post_metrics_response.jsonc").read_text()))
-
-from bewer.core.dataset import Dataset
-from bewer.key_term.vocabulary import Vocabulary
-from bewer.configs.config import get_config
-
-cfg = get_config(req["config"]).clone()
-for name, definition in req.get("vocabularies", {}).items():
-    if "vocabulary_ids" in definition:
-        raise SystemExit(
-            f"vocabulary {name!r} uses vocabulary_ids (external service); "
-            "inline terms required for live verification"
-        )
-    cfg.add_vocabulary(Vocabulary(name, terms=definition["terms"]))
-ds = Dataset(config=cfg)
-for ex in req["examples"]:
-    ds.add(ex["reference"], ex["hypothesis"])
-
-# Envelope keys that are not registry params: split out before calling.
-ENVELOPE = ("alignment", "confidence_interval", "standardization", "tokenization", "normalization")
-
-# API type -> (registry metric name, params.vocabulary -> registry vocab kwarg)
-REGISTRY = {
-    "wer": ("wer", None),
-    "cer": ("cer", None),
-    "insertion_rate": ("insertion_rate", None),
-    "keyterm_recall": ("ktr", "vocabulary"),
-    "keyterm_precision": ("ktp", "vocabulary"),
-    "keyterm_fscore": ("ktf", "vocabulary"),
-}
-
-# API values key -> registry attribute name, where they differ
-# API name -> implementation attribute where they differ
-VALUE_NAMES = {"num_false_positives": "num_fp"}
-
-checks, failed = 0, []
-ids = [m["metric_id"] for m in req["metrics"]]
-if [m["metric_id"] for m in resp["metrics"]] != ids:
-    failed.append("metrics[] id echo")
-if [m["metric_id"] for m in resp["aggregated"]["micro"]] != ids:
-    failed.append("aggregated.micro id echo")
-if req.get("return_metrics_per_example"):
-    ex_ids = [e.get("example_id", str(i)) for i, e in enumerate(req["examples"])]
-    per_ex = resp.get("per_example", [])
-    if [e["example_id"] for e in per_ex] != ex_ids:
-        failed.append("per_example example_id echo")
-    for e in per_ex:
-        ex_i = ex_ids.index(e["example_id"])
-        if [m["metric_id"] for m in e["metrics"]] != ids:
-            failed.append(f'per_example {e["example_id"]} metric_id echo')
-        for row in e["metrics"]:
-            m_i = ids.index(row["metric_id"])
-            spec = req["metrics"][m_i]
-            name, vocab_key = REGISTRY[spec["type"]]
-            registry_params = {k: v for k, v in spec["params"].items() if k not in ENVELOPE}
-            if vocab_key:
-                registry_params["vocab"] = registry_params.pop(vocab_key)
-            em = ds[ex_i].metrics.get(name)(**registry_params)
-            checks += 1
-            if em.value != row["value"]:
-                failed.append(f'per_example {e["example_id"]}/{row["metric_id"]} value')
-            for k, v in row.get("values", {}).items():
-                checks += 1
-                if getattr(em, VALUE_NAMES.get(k, k)) != v:
-                    failed.append(f'per_example {e["example_id"]}/{row["metric_id"]}.{k}')
-        # alignments: deduplicated map + live op/count verification
-        if req.get("return_alignments") and "alignments" in e:
-            akey_re = re.compile(r"^(.+)@(.+):(.+):(.+)$")
-            for key, a in e["alignments"].items():
-                checks += 1
-                m = akey_re.match(key)
-                alg, std, tok, norm = m.groups()
-                if not (alg == a["algorithm"] and std == a["standardization"]
-                        and tok == a["tokenization"] and norm == a["normalization"]):
-                    failed.append(f'alignments key mismatch {e["example_id"]}/{key}')
-                ex_i = ex_ids.index(e["example_id"])
-                align = ds[ex_i].metrics.get(alg)(tokenizer=tok).alignment
-                ops_live = [dict(op) for op in align.to_dicts()]
-                for op in ops_live:
-                    op["ref_span"] = list(op["ref_span"]) if op["ref_span"] else None
-                    op["hyp_span"] = list(op["hyp_span"]) if op["hyp_span"] else None
-                if ops_live != a["ops"]:
-                    failed.append(f'alignments ops mismatch {e["example_id"]}/{key}')
-                checks += 1
-                for ck in ["num_matches", "num_substitutions", "num_insertions", "num_deletions", "num_edits"]:
-                    checks += 1
-                    if getattr(align, ck) != a[ck]:
-                        failed.append(f'alignments count mismatch {e["example_id"]}/{key}.{ck}')
-            # metric->key references resolve and are consistent
-            for row in e["metrics"]:
-                if "alignment_id" in row:
-                    checks += 1
-                    if row["alignment_id"] not in e["alignments"]:
-                        failed.append(f'dangling alignment_id ref {e["example_id"]}/{row["metric_id"]}')
-for spec in req["metrics"]:
-    p = spec["params"]
-    name, vocab_key = REGISTRY[spec["type"]]
-    registry_params = {k: v for k, v in p.items() if k not in ENVELOPE}
-    if vocab_key:
-        registry_params["vocab"] = registry_params.pop(vocab_key)
-    m = ds.metrics.get(name)(**registry_params)
-    result = resp["aggregated"]["micro"][ids.index(spec["metric_id"])]
-    checks += 1
-    if m.value != result["value"]:
-        failed.append(f'{spec["metric_id"]} value')
-    ci_req = p.get("confidence_interval")
-    if ci_req:
-        checks += 1
-        ci = m.compute_confidence_interval(
-            n_resamples=ci_req.get("num_samples", 1000),
-            seed=ci_req.get("seed"),
-        )
-        ci_resp = result.get("confidence_interval")
-        if not (ci.low == ci_resp["low"] and ci.high == ci_resp["high"]):
-            failed.append(f'{spec["metric_id"]} CI')
-    for k, v in result.get("values", {}).items():
-        checks += 1
-        if getattr(m, VALUE_NAMES.get(k, k)) != v:
-            failed.append(f'{spec["metric_id"]}.{k}')
-print(f"checks: {checks} run | FAILED: {failed if failed else 'none'}")
-PYEOF
+poetry run python docs/api/verify_examples.py
 ```
 
-Expected: `FAILED: none`. The count varies with the request; a failure names the exact field that drifted. Fix the *example* (or the spec) — never the check.
+Expected: `FAILED: none` (exit 0). The count varies with the request; a failure names the exact field that drifted. Fix the *example* (or the spec) — never the check.
 
 ### Bundle freshness guard
 
@@ -205,7 +63,7 @@ make run_docs                             # build + open + prism mock (foregroun
 npx @redocly/cli preview-docs docs/api/openapi.yaml   # hot-reload dev server
 ```
 
-Rebuild after spec edits; Redoc renders all paths, schemas, and the RFC 7807 error model. `preview-docs` is the best fit while iterating (rebuilds on save); `make docs`/`run_docs` match the repo's other Make targets. (Wire `components.examples` into the spec if you want the example payloads rendered inside the docs page.)
+Rebuild after spec edits; Redoc renders all paths, schemas, and the RFC 9457 error model. `preview-docs` is the best fit while iterating (rebuilds on save); `make docs`/`run_docs` match the repo's other Make targets. (Wire `components.examples` into the spec if you want the example payloads rendered inside the docs page.)
 
 ## Mock the API
 
@@ -213,15 +71,15 @@ Rebuild after spec edits; Redoc renders all paths, schemas, and the RFC 7807 err
 npx @stoplight/prism-cli mock -p 4013 docs/api/openapi.yaml
 ```
 
-Then exercise it (Prism mounts paths at root, ignoring the `servers` URL — hit `/metrics`, not `/v1/metrics`):
+Then exercise it (Prism mounts paths at root, ignoring the `servers` URL — hit `/evaluations`, not `/v1/evaluations`):
 
 ```bash
-curl -X POST localhost:4013/metrics \
+curl -X POST localhost:4013/evaluations \
   -H 'Content-Type: application/json' \
   -d '{"examples":[{"reference":"a","hypothesis":"b"}],"metrics":[{"type":"wer","params":{}}]}'
 
 # force a specific response code (validation shapes):
-curl -X POST localhost:4013/metrics -H 'Prefer: code=422' ...
+curl -X POST localhost:4013/evaluations -H 'Prefer: code=422' ...
 ```
 
 What Prism is for: request validation against the schema (live 422 with a JSON pointer when something's off) and response *shape* inspection. What it is not for: value realism — mocked values are schema-shaped fakes (`"config": "string"`, `value: 0`). Real values live in the `examples/` files and are guaranteed by the verification step above. Note: the curl above sends no `metric_id` — that's valid; the server generates one (a UUID) and echoes it on every result element, so `aggregated.micro[].metric_id` and `metrics[].metric_id` come back populated.
@@ -230,14 +88,22 @@ What Prism is for: request validation against the schema (live 422 with a JSON p
 
 1. Edit `openapi.yaml` (and the example files if the contract changed). Schemas are declared abstract-to-detailed: documents first, then their parts in nesting order, so a reader meets each definition before its first use; preserve that order when adding schemas.
 2. `npx @redocly/cli lint docs/api/openapi.yaml` — must pass with only the known waiver.
-3. Run the verification script — must print `FAILED: none`.
+3. `poetry run python docs/api/verify_examples.py` — must print `FAILED: none`.
 4. `make docs` to refresh `docs/api/api-docs.html` — the rendered bundle must track the spec. The bundle is gitignored, so staleness is invisible to git; this step is guarded by the freshness check below.
 5. `prism mock` for interactive shape checks if wanted.
 6. Commit spec and examples together; the examples are part of the contract.
 
 ## TODO
 
-1. [x] Add `return_metrics_per_example` flag to control whether per-example metrics are included in the response for POST /metrics.
-2. [x] Add `return_alignments` flag to control whether per-metric, per-example alignment details are included in the response for POST /metrics.
+1. [x] Add `return_metrics_per_example` flag to control whether per-example metrics are included in the response for POST /evaluations.
+2. [x] Add `return_alignments` flag to control whether per-metric, per-example alignment details are included in the response for POST /evaluations.
 3. Add POST /alignment endpoint to compute alignments between reference and hypothesis examples.
 4. Add GET /alignment endpoint to retrieve metadata on available alignments algorithms.
+5. Async evaluation jobs for requests beyond the synchronous size caps; the 413 `request_too_large` problem would point there. `POST /evaluations` stays synchronous.
+   - `POST /evaluations/jobs`: submit an `EvaluationRequest`; returns 202 with `Location: /v1/evaluations/jobs/{job_id}`.
+   - `GET /evaluations/jobs/{job_id}`: job status (queued, running, succeeded, failed; failure as a problem object).
+   - `GET /evaluations/jobs/{job_id}/result`: the same `EvaluationResponse` as `POST /evaluations`.
+
+   Requires server-side persistence of request and result, which the API currently disclaims; define retention and deletion for patient text first.
+6. [x] BeWER ([corticph/bewer#113](https://github.com/corticph/bewer/pull/113)): reserved `none` standardizer and normalizer replace the metric param `normalized`, matching the API's `none` stages.
+7. [x] BeWER ([corticph/bewer#112](https://github.com/corticph/bewer/pull/112)): `RegexExtractor` vocabularies (e.g. `orthographically_complex_terms`) are extracted from references *and* hypotheses, so a hallucinated class term (hyp `HbA1c`, absent from every reference) counts as a false positive. `source: extracted` vocabularies are documented accordingly.
