@@ -138,7 +138,7 @@ class TestDependencyDecorator:
             def _dep_b(self):
                 pass
 
-        assert DummyMetric.dependencies() == ["_dep_a", "_dep_b"]
+        assert list(DummyMetric.dependencies()) == ["_dep_a", "_dep_b"]
 
     def test_dependency_order_preserved(self):
         """Test that definition order is preserved (no set shuffling)."""
@@ -160,7 +160,7 @@ class TestDependencyDecorator:
             def _m(self):
                 pass
 
-        assert DummyMetric.dependencies() == ["_z", "_a", "_m"]
+        assert list(DummyMetric.dependencies()) == ["_z", "_a", "_m"]
 
     def test_dependency_inherited(self):
         """Test that dependencies are collected from base classes via MRO."""
@@ -207,7 +207,7 @@ class TestDependencyDecorator:
             def _shared(self):
                 pass
 
-        deps = ChildMetric.dependencies()
+        deps = list(ChildMetric.dependencies())
         assert deps.count("_shared") == 1
 
     def test_dependency_caches_result(self):
@@ -284,24 +284,31 @@ class TestDependencyDeclaration:
         with pytest.raises(ValueError, match="A dependency's type must be one of"):
             dependency("wip", type="value")
 
+    def test_dependency_cannot_decorate_function(self):
+        """@dependency(...) over a function fails instead of silently diverging the graph."""
+        with pytest.raises(TypeError, match="cannot decorate a function"):
+
+            @dependency("wip")
+            def _custom(self):
+                pass
+
     def test_edges_for_target(self):
         """A target dependency has one static target."""
         from bewer.metrics.general.wil import WIL
 
-        assert WIL.dependencies() == ["_wip"]
-        assert WIL.dependency_edges() == {"_wip": DependencyEdge(type="dependency", targets=("wip",))}
+        assert WIL.dependencies() == {"_wip": DependencyEdge(type="dependency", targets=("wip",))}
 
     def test_edges_mark_alignment(self):
         """An alignment dependency carries type 'alignment'."""
         from bewer.metrics.general.mer import MER
 
-        assert MER.dependency_edges()["_alignment"] == DependencyEdge(type="alignment", targets=("levenshtein",))
+        assert MER.dependencies()["_alignment"] == DependencyEdge(type="alignment", targets=("levenshtein",))
 
     def test_edges_for_selected_by_come_from_literal(self):
         """A selected_by dependency's targets are the Literal values of its param."""
         from bewer.metrics.hallucination.insertion_rate import InsertionRate
 
-        edge = InsertionRate.dependency_edges()["_alignment"]
+        edge = InsertionRate.dependencies()["_alignment"]
         assert edge == DependencyEdge(type="alignment", targets=("levenshtein", "error_align"))
 
     def test_selected_by_needs_literal_param(self):
@@ -317,7 +324,7 @@ class TestDependencyDeclaration:
             _alignment = dependency(selected_by="alignment", type="alignment")
 
         with pytest.raises(TypeError, match=r"selected_by='alignment' needs a param typed Literal\[\.\.\.\]"):
-            Probe.dependency_edges()
+            Probe.dependencies()
 
     @pytest.mark.parametrize("value", [True, 1.0])
     def test_literal_param_rejects_equal_value_of_other_type(self, value):
@@ -344,7 +351,7 @@ class TestDependencyDeclaration:
             def _undeclared(self):
                 pass
 
-        assert Probe.dependency_edges() == {
+        assert Probe.dependencies() == {
             "_declared": DependencyEdge(type="dependency", targets=("wip",)),
             "_undeclared": DependencyEdge(type="dependency", targets=None),
         }
@@ -358,7 +365,7 @@ class TestDependencyDeclaration:
             def _wip(self):
                 return self.dataset.metrics.wip()
 
-        assert Probe.dependency_edges() == {"_wip": DependencyEdge(type="dependency", targets=None)}
+        assert Probe.dependencies() == {"_wip": DependencyEdge(type="dependency", targets=None)}
         register_probe("_probe_plain_override", Probe)
         assert sample_dataset.metrics.get("_probe_plain_override")()._wip is sample_dataset.metrics.wip()
 
