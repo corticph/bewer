@@ -81,11 +81,11 @@ poetry run twine check dist/*  # Validate built packages
 
 **Declaring metric properties and dependencies** (`src/bewer/metrics/base.py`)
 - `@metric_property(type=...)` takes a `MetricPropertyType` (a `StrEnum`) member or its string value: `"value"`, `"main"` (also a value), `"dependency"` or `"alignment"` (a dependency on an alignment metric). `.is_value` and `.is_dependency` on the member hold these "also a" rules. Without `type` it is an internal cached property.
-- Declare dependencies with `dependency()`, not a decorated function. The borrowed metric always runs with the owner's pipeline:
+- Declare dependencies with `dependency()`, not as a decorator; `@dependency(...)` over a function raises `TypeError`. The borrowed metric always runs with the owner's pipeline:
   - `dependency("wip")`: `target` is the registry name of the one metric to borrow.
   - `dependency(selected_by="alignment", type="alignment")`: the value of the owner's `alignment` param is the registry name. The param must be typed `Literal[...]`; its values are the possible targets.
   - `forward=("vocab", ...)`: owner params passed to the target under the same names.
-- `Metric.dependency_edges()` returns each dependency's `type` and possible `targets` without building anything. The graph is checked once per class on first construction: unregistered targets, unknown forwarded params and cycles raise `ValueError`.
+- `Metric.dependencies()` returns a mapping from dependency attribute name to its `DependencyEdge` (`type` and possible `targets`) without building anything. The graph is checked once per class on first construction: unregistered targets, unknown forwarded params and cycles raise `ValueError`.
 - A dependency that needs custom logic keeps the function form, `@metric_property(type="dependency", targets=(...))`; without `targets` it is skipped by the graph check.
 
 **Built-in Metrics** (`src/bewer/metrics/`)

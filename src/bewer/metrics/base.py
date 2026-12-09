@@ -96,6 +96,8 @@ class metric_property(cached_property):
 
         @metric_property(type="main")           # the metric's main value
         @metric_property(type="value")          # a regular metric value
+        @metric_property(type="dependency")     # borrowed metric dependency
+        @metric_property(type="alignment")      # borrowed alignment dependency
         @metric_property                        # internal computed property (caching + pipeline only)
 
     Declare dependencies with :func:`dependency` instead of a decorated function. A
@@ -111,7 +113,8 @@ class metric_property(cached_property):
         private: Explicitly control privacy of a value. If None, inferred from a
             leading underscore.
         set_pipeline: Wrap computation in ``set_pipeline(*obj.pipeline)``. Default True.
-            Dependencies never set the pipeline: the borrowed metric sets its own.
+            Dependencies never set the pipeline around their own computation: the pipeline
+            is forwarded to the borrowed metric, which sets its own.
         targets: Function-form dependencies only. The registry names the function can
             return, so the dependency graph is known without building metrics.
     """
@@ -236,6 +239,13 @@ class Dependency(metric_property):
         source = repr(target) if target is not None else f"the value of params.{selected_by}"
         self.__doc__ = f"Borrowed metric {source}, built with this metric's pipeline."
 
+    def __call__(self, func):
+        raise TypeError(
+            "dependency(...) cannot decorate a function. Assign it to a class attribute instead, "
+            "e.g. `_dep = dependency(...)`. For custom logic, use the function form: "
+            '"@metric_property(type=..., targets=(...))".'
+        )
+
     def dependency_targets(self, owner: type) -> tuple[str, ...]:
         """Get the registry names this dependency can resolve to, without building it.
 
@@ -301,7 +311,8 @@ def dependency(
         type: ``"dependency"``, or ``"alignment"`` when the target is an alignment metric.
 
     Returns:
-        The dependency descriptor to assign as a class attribute.
+        The dependency descriptor to assign as a class attribute. It cannot decorate a
+        function; use the ``metric_property`` function form for custom logic.
     """
     return Dependency(target, selected_by=selected_by, forward=forward, type=type)
 
@@ -353,7 +364,7 @@ def _check_dependency_graph(cls: type["Metric"]) -> None:
         if metric_cls in _CHECKED_DEPENDENCY_GRAPHS:
             return
         path = (*path, metric_cls)
-        for attr, edge in metric_cls.dependency_edges().items():
+        for attr, edge in metric_cls.dependencies().items():
             descriptor = getattr(metric_cls, attr)
             forward = getattr(descriptor, "forward", ())
             _check_forwarded_params(metric_cls, attr, forward)
@@ -627,14 +638,10 @@ class Metric(ABC):
         return _get_metric_values(cls, include_private=include_private)
 
     @classmethod
-    def dependencies(cls) -> list[str]:
-        """Get the dependency metric names defined in the class and its bases."""
-        return _get_dependencies(cls)
-
-    @classmethod
-    def dependency_edges(cls) -> dict[str, DependencyEdge]:
+    def dependencies(cls) -> dict[str, DependencyEdge]:
         """Get each dependency's type and possible targets, without building any metric.
 
+        The keys are the dependency attribute names defined in the class and its bases.
         A subclass can override an inherited dependency with a plain ``property`` or an
         untyped ``metric_property``. That override has no dependency metadata, so its edge
         has type ``MetricPropertyType.DEPENDENCY`` and unknown targets.
@@ -643,7 +650,7 @@ class Metric(ABC):
             A mapping from dependency attribute name to its ``DependencyEdge``.
         """
         edges = {}
-        for name in cls.dependencies():
+        for name in _get_dependencies(cls):
             descriptor = getattr(cls, name)
             prop_type = descriptor.type if isinstance(descriptor, metric_property) else None
             if prop_type is not None and prop_type.is_dependency:
