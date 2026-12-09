@@ -6,10 +6,10 @@ from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPro
 
 from ._keyterm_params import KeyTermSubsetParams
 
-__all__ = ["KTCER"]
+__all__ = ["KeyTermCER"]
 
 
-class KTCER_(ExampleMetric):
+class KeyTermCER_(ExampleMetric):
     @metric_property(type=MetricPropertyType.VALUE)
     def num_char_edits(self) -> int:
         """Get the total character edits across all key term occurrences in the example."""
@@ -29,7 +29,7 @@ class KTCER_(ExampleMetric):
 
 
 @METRIC_REGISTRY.register("key_term_cer", tokenizer="key_term")
-class KTCER(Metric):
+class KeyTermCER(Metric):
     short_name_base = "KTCER"
     long_name_base = "Key-Term Character Error Rate"
     description = (
@@ -38,7 +38,7 @@ class KTCER(Metric):
         "characters in those key terms. Alignment is derived from error_align. Complements KTR by "
         "providing a continuous measure of transcription accuracy for domain-critical terminology."
     )
-    example_cls = KTCER_
+    example_cls = KeyTermCER_
     _rkt_outcomes = dependency("_rkt_outcomes", forward=("vocab", "allow_subset_matches"))
 
     @dataclass

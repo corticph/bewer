@@ -28,7 +28,7 @@ class TestParameterizedMetrics:
 
     def test_basic_metric_has_no_params(self, sample_dataset):
         """Test that a basic metric has None params."""
-        summary = sample_dataset.metrics.summary()
+        summary = sample_dataset.metrics.dataset_summary()
         assert summary.params is None
 
     def test_factory_returns_new_instance(self, sample_dataset):
@@ -85,12 +85,12 @@ class TestDynamicNaming:
 
     def test_base_metric_short_name_no_params(self, sample_dataset):
         """Test that base metric without params shows base name."""
-        summary = sample_dataset.metrics.summary()
+        summary = sample_dataset.metrics.dataset_summary()
         assert summary.short_name == "Summary"
 
     def test_base_metric_long_name_no_params(self, sample_dataset):
         """Test that base metric without params shows base long name."""
-        summary = sample_dataset.metrics.summary()
+        summary = sample_dataset.metrics.dataset_summary()
         assert summary.long_name == "Dataset Summary"
 
     def test_parameterized_metric_short_name_includes_params(self, sample_dataset):
@@ -113,7 +113,7 @@ class TestDynamicNaming:
         assert "vocab=medical_terms" in relaxed_key_term_recall.short_name
 
 
-class TestRKTRParameterization:
+class TestRelaxedKeyTermRecallParameterization:
     """Test suite for parameterization on a real parameterized metric (RKTR)."""
 
     @pytest.fixture
@@ -256,7 +256,7 @@ class TestDeclarativeHyperparams:
 
         # WER doesn't define param_schema, so it should reject params
         with pytest.raises(ValueError) as exc_info:
-            dataset.metrics.summary(threshold=0.5)
+            dataset.metrics.dataset_summary(threshold=0.5)
         assert "does not accept parameters" in str(exc_info.value)
 
     def test_metric_with_optional_hyperparam_uses_default(self):

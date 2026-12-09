@@ -27,7 +27,7 @@ class DatasetSummary_(ExampleMetric):
         return len(self.example.hyp.standardized)
 
 
-@METRIC_REGISTRY.register("summary")
+@METRIC_REGISTRY.register("dataset_summary")
 class DatasetSummary(Metric):
     short_name_base = "Summary"
     long_name_base = "Dataset Summary"

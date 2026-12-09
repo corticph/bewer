@@ -229,7 +229,7 @@ class TestMetricsWithoutMainValueRaise:
 
     def test_summary_raises(self, sample_dataset):
         with pytest.raises(ValueError, match="no main metric value"):
-            sample_dataset.metrics.summary().compute_confidence_interval(seed=0, n_resamples=10)
+            sample_dataset.metrics.dataset_summary().compute_confidence_interval(seed=0, n_resamples=10)
 
 
 class TestAcrossMetricFamilies:

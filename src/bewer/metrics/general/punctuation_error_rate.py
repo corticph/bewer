@@ -39,7 +39,7 @@ from rapidfuzz.distance import Levenshtein as RFLevenshtein
 
 from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricParams, MetricPropertyType, metric_property
 
-__all__ = ["PER"]
+__all__ = ["PunctuationErrorRate"]
 
 _PUNCT_MASK = "<PUNCT>"
 
@@ -49,7 +49,7 @@ def _mask_punct(tokens: list[str], punct_set: frozenset[str]) -> list[str]:
     return [_PUNCT_MASK if t and all(c in punct_set for c in t) else t for t in tokens]
 
 
-class PER_(ExampleMetric):
+class PunctuationErrorRate_(ExampleMetric):
     """Example-level Punctuation Error Rate."""
 
     # TODO(#92): Replace the custom alignment logic below with a Levenshtein
@@ -141,7 +141,7 @@ class PER_(ExampleMetric):
 
 
 @METRIC_REGISTRY.register("punctuation_error_rate", tokenizer="with_punctuation")
-class PER(Metric):
+class PunctuationErrorRate(Metric):
     short_name_base = "PER"
     long_name_base = "Punctuation Error Rate"
     description = (
@@ -152,7 +152,7 @@ class PER(Metric):
         "punctuation substitutions, deletions, insertions, and correct predictions respectively. "
         "A lower PER indicates better punctuation prediction."
     )
-    example_cls = PER_
+    example_cls = PunctuationErrorRate_
 
     @dataclass
     class param_schema(MetricParams):

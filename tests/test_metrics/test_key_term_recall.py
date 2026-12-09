@@ -3,11 +3,11 @@
 import pytest
 
 from bewer import Dataset, Vocabulary, get_config
-from bewer.metrics.key_term.key_term_recall import KTR, KTR_
+from bewer.metrics.key_term.key_term_recall import KeyTermRecall, KeyTermRecall_
 
 
-class TestKTRExampleMetric:
-    """Tests for KTR_ (ExampleMetric) class."""
+class TestKeyTermRecallExampleMetric:
+    """Tests for KeyTermRecall_ (ExampleMetric) class."""
 
     @pytest.fixture
     def dataset_keyword_match(self):
@@ -98,8 +98,8 @@ class TestKTRExampleMetric:
         assert key_term_recall.num_matches == 1
 
 
-class TestKTRDatasetMetric:
-    """Tests for KTR (dataset-level Metric) class."""
+class TestKeyTermRecallDatasetMetric:
+    """Tests for KeyTermRecall (dataset-level Metric) class."""
 
     @pytest.fixture
     def key_terms_dataset(self):
@@ -158,26 +158,26 @@ class TestKTRDatasetMetric:
         assert key_term_recall.value == 1.0
 
 
-class TestKTRMetricAttributes:
-    """Tests for KTR metric attributes."""
+class TestKeyTermRecallMetricAttributes:
+    """Tests for KeyTermRecall metric attributes."""
 
     def test_short_name_base(self):
-        assert KTR.short_name_base == "KTR"
+        assert KeyTermRecall.short_name_base == "KTR"
 
     def test_long_name_base(self):
-        assert KTR.long_name_base == "Key-Term Recall"
+        assert KeyTermRecall.long_name_base == "Key-Term Recall"
 
     def test_description(self):
-        assert len(KTR.description) > 0
+        assert len(KeyTermRecall.description) > 0
 
     def test_example_cls(self):
-        assert KTR.example_cls == KTR_
+        assert KeyTermRecall.example_cls == KeyTermRecall_
 
     def test_metric_values_main(self):
-        values = KTR.metric_values()
+        values = KeyTermRecall.metric_values()
         assert values["main"] == "value"
 
     def test_metric_values_other(self):
-        values = KTR.metric_values()
+        values = KeyTermRecall.metric_values()
         assert "num_matches" in values["other"]
         assert "num_ref_terms" in values["other"]

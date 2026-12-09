@@ -3,11 +3,11 @@
 import pytest
 
 from bewer import Dataset, Vocabulary, get_config
-from bewer.metrics.key_term.key_term_cer import KTCER, KTCER_
+from bewer.metrics.key_term.key_term_cer import KeyTermCER, KeyTermCER_
 
 
-class TestKTCERExampleMetric:
-    """Tests for KTCER_ (ExampleMetric) class."""
+class TestKeyTermCERExampleMetric:
+    """Tests for KeyTermCER_ (ExampleMetric) class."""
 
     def test_perfect_match(self):
         config = get_config("base").clone().add_vocabulary(Vocabulary(name="k", terms=["diabetes"]))
@@ -76,8 +76,8 @@ class TestKTCERExampleMetric:
         assert key_term_cer.ref_chars == 5
 
 
-class TestKTCERDatasetMetric:
-    """Tests for KTCER (dataset-level Metric) class."""
+class TestKeyTermCERDatasetMetric:
+    """Tests for KeyTermCER (dataset-level Metric) class."""
 
     @pytest.fixture
     def mixed_dataset(self):
@@ -121,23 +121,23 @@ class TestKTCERDatasetMetric:
             dataset.metrics.key_term_cer(vocab="k").value
 
 
-class TestKTCERMetricAttributes:
+class TestKeyTermCERMetricAttributes:
     def test_short_name_base(self):
-        assert KTCER.short_name_base == "KTCER"
+        assert KeyTermCER.short_name_base == "KTCER"
 
     def test_long_name_base(self):
-        assert KTCER.long_name_base == "Key-Term Character Error Rate"
+        assert KeyTermCER.long_name_base == "Key-Term Character Error Rate"
 
     def test_description(self):
-        assert len(KTCER.description) > 0
+        assert len(KeyTermCER.description) > 0
 
     def test_example_cls(self):
-        assert KTCER.example_cls == KTCER_
+        assert KeyTermCER.example_cls == KeyTermCER_
 
     def test_metric_values_main(self):
-        assert KTCER.metric_values()["main"] == "value"
+        assert KeyTermCER.metric_values()["main"] == "value"
 
     def test_metric_values_other(self):
-        values = KTCER.metric_values()
+        values = KeyTermCER.metric_values()
         assert "num_char_edits" in values["other"]
         assert "ref_chars" in values["other"]

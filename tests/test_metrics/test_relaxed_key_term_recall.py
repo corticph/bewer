@@ -3,11 +3,11 @@
 import pytest
 
 from bewer import Dataset, Vocabulary, get_config
-from bewer.metrics.key_term.relaxed_key_term_recall import RKTR, RKTR_
+from bewer.metrics.key_term.relaxed_key_term_recall import RelaxedKeyTermRecall, RelaxedKeyTermRecall_
 
 
-class TestRKTRExampleMetric:
-    """Tests for RKTR_ (ExampleMetric) class."""
+class TestRelaxedKeyTermRecallExampleMetric:
+    """Tests for RelaxedKeyTermRecall_ (ExampleMetric) class."""
 
     @pytest.fixture
     def dataset_perfect_match(self):
@@ -93,8 +93,8 @@ class TestRKTRExampleMetric:
         assert rktr_default.value == rktr_explicit.value
 
 
-class TestRKTRDatasetMetric:
-    """Tests for RKTR (dataset-level Metric) class."""
+class TestRelaxedKeyTermRecallDatasetMetric:
+    """Tests for RelaxedKeyTermRecall (dataset-level Metric) class."""
 
     @pytest.fixture
     def mixed_dataset(self):
@@ -160,7 +160,7 @@ class TestRKTRDatasetMetric:
         assert dataset.metrics.relaxed_key_term_recall(vocab="k").value == 1.0
 
 
-class TestRKTRPartialPenalty:
+class TestRelaxedKeyTermRecallPartialPenalty:
     """Tests for the hyp_left_partial / hyp_right_partial boundary penalty."""
 
     def test_hyp_right_partial_adds_penalty(self):
@@ -215,25 +215,25 @@ class TestRKTRPartialPenalty:
         assert ts[0].ref_chars == 14
 
 
-class TestRKTRMetricAttributes:
-    """Tests for RKTR metric class attributes."""
+class TestRelaxedKeyTermRecallMetricAttributes:
+    """Tests for RelaxedKeyTermRecall metric class attributes."""
 
     def test_short_name_base(self):
-        assert RKTR.short_name_base == "RKTR"
+        assert RelaxedKeyTermRecall.short_name_base == "RKTR"
 
     def test_long_name_base(self):
-        assert RKTR.long_name_base == "Relaxed Key-Term Recall"
+        assert RelaxedKeyTermRecall.long_name_base == "Relaxed Key-Term Recall"
 
     def test_description(self):
-        assert len(RKTR.description) > 0
+        assert len(RelaxedKeyTermRecall.description) > 0
 
     def test_example_cls(self):
-        assert RKTR.example_cls == RKTR_
+        assert RelaxedKeyTermRecall.example_cls == RelaxedKeyTermRecall_
 
     def test_metric_values_main(self):
-        assert RKTR.metric_values()["main"] == "value"
+        assert RelaxedKeyTermRecall.metric_values()["main"] == "value"
 
     def test_metric_values_other(self):
-        values = RKTR.metric_values()
+        values = RelaxedKeyTermRecall.metric_values()
         assert "num_relaxed_matches" in values["other"]
         assert "num_ref_terms" in values["other"]

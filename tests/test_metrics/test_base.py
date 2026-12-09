@@ -234,10 +234,10 @@ class TestDependencyDecorator:
         assert call_count == 1
 
     def test_ktp_has_kt_outcomes_dependency(self):
-        """Test that KTP registers _kt_outcomes as a dependency."""
-        from bewer.metrics.key_term.key_term_precision import KTP
+        """Test that KeyTermPrecision registers _kt_outcomes as a dependency."""
+        from bewer.metrics.key_term.key_term_precision import KeyTermPrecision
 
-        assert "_kt_outcomes" in KTP.dependencies()
+        assert "_kt_outcomes" in KeyTermPrecision.dependencies()
 
 
 class TestMetricPropertyType:
@@ -795,10 +795,10 @@ class TestFormatRegisteredParams:
 
     def test_specialization_shows_its_own_default(self):
         """A registration default for a required param shows the value, unmarked."""
-        from bewer.metrics import KTR
+        from bewer.metrics import KeyTermRecall
         from bewer.metrics.base import METRIC_REGISTRY, _format_registered_params
 
-        METRIC_REGISTRY.register_metric(KTR, "_default_probe", vocab="terms", allow_override=True)
+        METRIC_REGISTRY.register_metric(KeyTermRecall, "_default_probe", vocab="terms", allow_override=True)
         try:
             summary = _format_registered_params("_default_probe")
         finally:
@@ -824,7 +824,7 @@ class TestFormatRegisteredParams:
         """A metric with no parameters renders as '-' rather than an empty cell."""
         from bewer.metrics.base import _format_registered_params
 
-        assert _format_registered_params("summary") == "-"
+        assert _format_registered_params("dataset_summary") == "-"
 
 
 class TestListMetricsIncludesParams:
