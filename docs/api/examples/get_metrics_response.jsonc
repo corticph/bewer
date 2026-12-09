@@ -16,11 +16,6 @@
           "standardizer": { "type": "string", "enum": ["default", "none"], "default": "default" },
           "tokenizer": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "default" },
           "normalizer": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
-          "alignment": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": { "algorithm": { "type": "string", "enum": ["levenshtein", "error_align"], "default": "levenshtein" } }
-          },
           "confidence_interval": {
             "type": "object",
             "additionalProperties": false,
@@ -40,7 +35,7 @@
         { "name": "ref_length", "type": "integer", "description": "Number of reference tokens." }
       ],
       "supports_confidence_interval": true,
-      "supported_alignments": ["levenshtein", "error_align"]
+      "supported_alignments": [] // no alignment: wer counts edits directly
     },
     {
       "type": "key_term_recall",
@@ -58,7 +53,11 @@
           "standardizer": { "type": "string", "enum": ["default", "none"], "default": "default" },
           "tokenizer": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "key_term" }, // key-term family default
           "normalizer": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
-          "alignment": { "$comment": "as for wer" },
+          "alignment": { // fixed: BeWER's dependency graph reaches only levenshtein
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "algorithm": { "type": "string", "enum": ["levenshtein"], "default": "levenshtein" } }
+          },
           "confidence_interval": { "$comment": "as for wer" }
         }
       },
@@ -69,10 +68,10 @@
         { "name": "num_ref_terms", "type": "integer", "description": "Key-term occurrences in the references (TP + FN)." }
       ],
       "supports_confidence_interval": true,
-      "supported_alignments": ["levenshtein", "error_align"]
+      "supported_alignments": ["levenshtein"]
     },
     {
-      "type": "key_term_false_positive_rate",
+      "type": "key_term_fpr",
       "long_name": "Key-Term False-Positive Rate",
       "description": "Key term false-positive rate (KTFPR) measures spurious key term detections relative to the total number of reference tokens: FPR = FP^[+] / N_R, where FP^[+] is the number of mismatched token positions inside hypothesis key term occurrences and N_R is the total reference token count. Only defined for the partial-credit view (partial_credit=True): the exact-match view counts FP at the occurrence level, not the token-position level, so dividing by N_R has no principled interpretation.",
       "params_schema": {
@@ -87,7 +86,11 @@
           "standardizer": { "type": "string", "enum": ["default", "none"], "default": "default" },
           "tokenizer": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "key_term" },
           "normalizer": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
-          "alignment": { "$comment": "as for wer" },
+          "alignment": { // fixed: BeWER's dependency graph reaches only levenshtein
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "algorithm": { "type": "string", "enum": ["levenshtein"], "default": "levenshtein" } }
+          },
           "confidence_interval": { "$comment": "as for wer" }
         }
       },
@@ -98,7 +101,7 @@
         { "name": "num_ref_tokens", "type": "integer", "description": "Total reference tokens." }
       ],
       "supports_confidence_interval": true,
-      "supported_alignments": ["levenshtein", "error_align"]
+      "supported_alignments": ["levenshtein"]
     }
   ]
 }

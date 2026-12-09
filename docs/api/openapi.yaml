@@ -201,7 +201,7 @@ components:
         do not), invalid_parameter (missing required params, unknown params,
         values outside the type's schema), confidence_interval_unsupported
         (confidence interval requested on a metric without a main value,
-        e.g. summary).
+        e.g. dataset_summary).
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -393,7 +393,7 @@ components:
             valid against this schema is valid for POST /evaluations.
         has_main_value:
           type: boolean
-          description: False for metrics whose `value` is always null (summary).
+          description: False for metrics whose `value` is always null (dataset_summary).
         higher_is_better:
           type: [boolean, "null"]
           description: Direction of the main value; null without a main value.
@@ -413,7 +413,14 @@ components:
         supported_alignments:
           type: array
           items: { $ref: "#/components/schemas/AlignmentAlgorithm" }
-          description: Values accepted in `params.alignment.algorithm`.
+          description: >
+            Values accepted in `params.alignment.algorithm`: the alignment
+            metrics that BeWER's dependency graph reaches from this type
+            (`Metric.dependencies()`, following non-alignment dependencies
+            transitively). Empty: the type uses no alignment and rejects
+            `params.alignment`. One value: the alignment is fixed. More: a
+            `Literal`-typed BeWER param selects it, and that param's default
+            is the type's default algorithm.
 
     # --- Evaluation request/response -----------------------------------
     EvaluationRequest:
@@ -514,7 +521,7 @@ components:
         metric_ids:
           type: array
           items: { type: string }
-          description: The metrics computed from this alignment, in request order. Metrics without an alignment (summary) appear in no entry.
+          description: The metrics computed from this alignment, in request order. Metrics with empty `supported_alignments` (e.g. wer, cer, dataset_summary) appear in no entry.
 
     PerExampleResult:
       type: object
@@ -618,7 +625,7 @@ components:
         mapping:
           wer: "#/components/schemas/WERSpec"
           cer: "#/components/schemas/CERSpec"
-          per: "#/components/schemas/PunctuationErrorRateSpec"
+          punctuation_error_rate: "#/components/schemas/PunctuationErrorRateSpec"
           insertion_rate: "#/components/schemas/InsertionRateSpec"
           example_insertion_rate: "#/components/schemas/ExampleInsertionRateSpec"
           b_wer: "#/components/schemas/BiasedUnbiasedWERSpec"
@@ -628,9 +635,9 @@ components:
           key_term_error_rate: "#/components/schemas/KeyTermMetricSpec"
           key_term_fscore: "#/components/schemas/KeyTermFscoreSpec"
           key_term_cer: "#/components/schemas/KeyTermCERSpec"
-          key_term_relaxed_recall: "#/components/schemas/KeyTermRelaxedRecallSpec"
-          key_term_false_positive_rate: "#/components/schemas/KeyTermFalsePositiveRateSpec"
-          summary: "#/components/schemas/DatasetSummarySpec"
+          relaxed_key_term_recall: "#/components/schemas/KeyTermRelaxedRecallSpec"
+          key_term_fpr: "#/components/schemas/KeyTermFalsePositiveRateSpec"
+          dataset_summary: "#/components/schemas/DatasetSummarySpec"
 
     MetricSpecBase:
       type: object
@@ -648,9 +655,14 @@ components:
 
     CommonParams:
       type: object
-      description: Params accepted by every metric type.
+      description: Params shared by every metric type. The catalog restricts `alignment` and `confidence_interval` per type.
       properties:
-        alignment: { $ref: "#/components/schemas/AlignmentSpec" }
+        alignment:
+          $ref: "#/components/schemas/AlignmentSpec"
+          description: >
+            Accepted only by types with non-empty `supported_alignments`;
+            elsewhere it fails with 422 invalid_parameter. The resolved echo
+            carries it exactly for those types.
         confidence_interval: { $ref: "#/components/schemas/ConfidenceIntervalSpec" }
         standardizer: { type: string, description: "Standardizer stage name from the request's config, or `none` to keep the text as submitted. Omitted -> the type's registered default." }
         tokenizer: { type: string, description: Tokenizer stage name from the request's config. Omitted -> the type's registered default. }
@@ -700,7 +712,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
-        type: { const: per }
+        type: { const: punctuation_error_rate }
         params:
           allOf:
             - $ref: "#/components/schemas/CommonParams"
@@ -840,7 +852,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
-        type: { const: key_term_relaxed_recall }
+        type: { const: relaxed_key_term_recall }
         params:
           allOf:
             - $ref: "#/components/schemas/CommonParams"
@@ -867,7 +879,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
-        type: { const: key_term_false_positive_rate }
+        type: { const: key_term_fpr }
         params:
           allOf:
             - $ref: "#/components/schemas/CommonParams"
@@ -895,7 +907,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/MetricSpecBase"
       properties:
-        type: { const: summary }
+        type: { const: dataset_summary }
         params:
           allOf:
             - $ref: "#/components/schemas/CommonParams"
@@ -928,7 +940,7 @@ components:
           type: [number, "null"]
           description: >
             The metric's main value. Null when the metric has no main value
-            (summary) or when the value is undefined because its denominator
+            (dataset_summary) or when the value is undefined because its denominator
             is zero, e.g. wer with ref_length 0, key_term_recall with
             num_ref_terms 0, key_term_precision with no hypothesis matches.
         values:
@@ -1048,7 +1060,10 @@ components:
       properties:
         algorithm:
           $ref: "#/components/schemas/AlignmentAlgorithm"
-          default: levenshtein
+          description: >
+            One of the type's `supported_alignments`; others fail with 422
+            invalid_parameter. Omitted -> the type's default, given by the
+            catalog's `params_schema`.
 
     AlignmentAlgorithm:
       type: string

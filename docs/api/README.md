@@ -8,9 +8,9 @@ Discovery: `GET /configs` and `GET /configs/{config_name}` (stage names and buil
 
 Request: `config` (registry preset), `examples` (ref/hyp pairs; `example_id` on all or none), `metrics` (each: `metric_id` optional client id, `type`, `params` — the flattened pipeline stages, `alignment`, `confidence_interval`, and type-specific parameters all under `params`; unknown fields rejected), `vocabularies` (inline `terms`, or `vocabulary_ids` referencing the external vocabularies service).
 
-Response: `metrics[]` (fully resolved configurations) and `aggregated.micro[]` (lean results: `metric_id` + `value` — null without a main value or when undefined — + `values` — always present, possibly empty — plus `confidence_interval` when requested). Resolve `metric_id` against `metrics[]`. Setting `return_metrics_per_example` or `return_alignments` (independent flags) adds `per_example[]`, one element per request example with `example_id`. `return_metrics_per_example` adds the example's `metrics[]` (request metric order). `return_alignments` adds the example's `alignments` map plus a top-level `alignments` map: one entry per *distinct* alignment config (algorithm and three stages) under an opaque id, listing the `metric_ids` that use it. Per-example alignments are keyed by the same ids. The reserved stage name `none` skips standardization or normalization; it maps one-to-one to BeWER's reserved `none` stages. Errors are RFC 9457 `application/problem+json` with a `code` field (400 malformed, 413 too large, 422 semantic, 429, 500, 502/503 vocabularies service).
+Response: `metrics[]` (fully resolved configurations) and `aggregated.micro[]` (lean results: `metric_id` + `value` — null without a main value or when undefined — + `values` — always present, possibly empty — plus `confidence_interval` when requested). Resolve `metric_id` against `metrics[]`. Setting `return_metrics_per_example` or `return_alignments` (independent flags) adds `per_example[]`, one element per request example with `example_id`. `return_metrics_per_example` adds the example's `metrics[]` (request metric order). `return_alignments` adds the example's `alignments` map plus a top-level `alignments` map: one entry per *distinct* alignment config (algorithm and three stages) under an opaque id, listing the `metric_ids` that use it. Per-example alignments are keyed by the same ids. A metric type's `supported_alignments` are the alignment metrics that BeWER's dependency graph reaches from it (`Metric.dependencies()`); types without any (`wer`, `cer`, `dataset_summary`) reject `params.alignment` and appear in no alignment entry. The reserved stage name `none` skips standardization or normalization; it maps one-to-one to BeWER's reserved `none` stages. Errors are RFC 9457 `application/problem+json` with a `code` field (400 malformed, 413 too large, 422 semantic, 429, 500, 502/503 vocabularies service).
 
-Key-term metrics are flat first-class types (`key_term_recall`, `key_term_precision`, `key_term_fscore`, `key_term_error_rate`, `key_term_relaxed_recall`, `key_term_false_positive_rate`, `key_term_cer`). Orthographically-complex term metrics are regular key-term metrics with the `orthographically_complex_terms` vocabulary plus the `orthographically_complex_term` tokenizer and `cased` normalizer overrides.
+Metric types are BeWER registry names, so the service passes them through unmapped (e.g. `wer`, `punctuation_error_rate`, `dataset_summary`). Two API names differ from BeWER: the param `vocabulary` (BeWER `vocab`) and the value `num_false_positives` (BeWER `num_fp`). Key-term metrics are flat first-class types (`key_term_recall`, `key_term_precision`, `key_term_fscore`, `key_term_error_rate`, `relaxed_key_term_recall`, `key_term_fpr`, `key_term_cer`). Orthographically-complex term metrics are regular key-term metrics with the `orthographically_complex_terms` vocabulary plus the `orthographically_complex_term` tokenizer and `cased` normalizer overrides.
 
 ## Tools
 
@@ -34,7 +34,7 @@ A clean run ends with `Woohoo! Your API description is valid.` The spec currentl
 
 ## Verify the examples
 
-The example files are hand-written but every value in them must equal live BeWER computation. `verify_examples.py` recomputes all values, intervals, and alignments from `examples/post_evaluations_request.jsonc` and diffs them against `examples/post_evaluations_response.jsonc`:
+The example files are hand-written but every value in them must equal live BeWER computation. `verify_examples.py` recomputes all values, intervals, and alignments from `examples/post_evaluations_request.jsonc` and diffs them against `examples/post_evaluations_response.jsonc`. It also checks each catalog entry in `examples/get_metrics_response.jsonc`: the type is a BeWER registry name, and `supported_alignments` and the `alignment` param match BeWER's dependency graph:
 
 ```bash
 poetry run python docs/api/verify_examples.py
@@ -107,5 +107,16 @@ What Prism is for: request validation against the schema (live 422 with a JSON p
    Requires server-side persistence of request and result, which the API currently disclaims; define retention and deletion for patient text first.
 6. [x] BeWER ([corticph/bewer#113](https://github.com/corticph/bewer/pull/113)): reserved `none` standardizer and normalizer replace the metric param `normalized`, matching the API's `none` stages.
 7. [x] BeWER ([corticph/bewer#112](https://github.com/corticph/bewer/pull/112)): `RegexExtractor` vocabularies (e.g. `orthographically_complex_terms`) are extracted from references *and* hypotheses, so a hallucinated class term (hyp `HbA1c`, absent from every reference) counts as a false positive. `source: extracted` vocabularies are documented accordingly.
-8. BeWER: per-metric alignment selection. `wer`, `cer`, `mer`, `wip`, `wil`, the key-term family, `b_wer`/`u_wer` and the insertion metrics accept `levenshtein` (default) and `error_align`; `rktr`/`key_term_cer` default to `error_align` and also accept `levenshtein`; `summary` takes none. Then derive each catalog entry's `supported_alignments` and `alignment.algorithm` default from BeWER, and reject unsupported algorithms with 422 `invalid_parameter`.
-9. Plan PER on the shared alignment: today `per` uses its own Levenshtein editops over punctuation-masked tokens (corticph/bewer#92) and accepts no `alignment`. Decide how it should consume the shared Levenshtein alignment, and whether `error_align` can support it.
+8. BeWER: per-metric alignment selection. The catalog derives `supported_alignments` from BeWER's dependency graph ([corticph/bewer#127](https://github.com/corticph/bewer/pull/127)), so each BeWER change below widens the API with no spec change. Today:
+
+   | Types | `supported_alignments` |
+   |---|---|
+   | `insertion_rate`, `example_insertion_rate` | `levenshtein` (default), `error_align` |
+   | `mer`, `wip`, `wil`, `b_wer`, `u_wer`, `key_term_recall`, `key_term_precision`, `key_term_fscore`, `key_term_error_rate`, `key_term_fpr` | `levenshtein` |
+   | `relaxed_key_term_recall`, `key_term_cer` | `error_align` |
+   | `wer`, `cer`, `punctuation_error_rate`, `dataset_summary` | none |
+
+   Remaining BeWER work:
+   - Make the alignment selectable (a `Literal`-typed `alignment` param, as on `insertion_rate`) on the fixed types: `levenshtein` default, `error_align` for the relaxed key-term pair.
+   - Give `wer` and `cer` an alignment dependency instead of a direct edit count, so they can share and return the alignment.
+9. Plan PER on the shared alignment: today `punctuation_error_rate` uses its own Levenshtein editops over punctuation-masked tokens (corticph/bewer#92) and accepts no `alignment`. Decide how it should consume the shared Levenshtein alignment, and whether `error_align` can support it.

@@ -7,7 +7,6 @@
       "metric_id": "wer",
       "type": "wer",
       "params": {
-        "alignment": { "algorithm": "levenshtein" },
         "confidence_interval": {
           "level": 0.95,
           "method": "percentile_bootstrap",
@@ -23,7 +22,6 @@
       "metric_id": "cer",
       "type": "cer",
       "params": {
-        "alignment": { "algorithm": "levenshtein" },
         "standardizer": "default",
         "tokenizer": "default",
         "normalizer": "default"
@@ -139,11 +137,11 @@
       }
     ]
   },
-  "alignments": { // present because return_alignments=true; 5 alignment-based metrics share 2 configs
+  "alignments": { // present because return_alignments=true; 4 alignment-based metrics share 2 configs; wer and cer use no alignment
     "a1": {
       "algorithm": "levenshtein",
       "standardizer": "default", "tokenizer": "default", "normalizer": "default",
-      "metric_ids": ["wer", "cer", "insertion_rate"]
+      "metric_ids": ["insertion_rate"]
     },
     "a2": {
       "algorithm": "levenshtein",

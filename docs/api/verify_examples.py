@@ -3,7 +3,8 @@
 Recomputes every metric value, confidence interval, and alignment in
 ``examples/post_evaluations_response.jsonc`` from
 ``examples/post_evaluations_request.jsonc`` and reports each field that differs.
-Also checks that ``examples/get_metrics_response.jsonc`` parses.
+Also checks each ``examples/get_metrics_response.jsonc`` entry's type and
+alignments against BeWER's registry and dependency graph.
 
 Usage:
     poetry run python docs/api/verify_examples.py [EXAMPLES_DIR]
@@ -21,18 +22,12 @@ from typing import Any
 from bewer.configs.config import get_config
 from bewer.core.dataset import Dataset
 from bewer.key_term.vocabulary import Vocabulary
+from bewer.metrics.base import METRIC_REGISTRY, MetricPropertyType
 
 DEFAULT_EXAMPLES_DIR = pathlib.Path(__file__).parent / "examples"
 
-# API metric type -> (BeWER registry name, API param renamed to BeWER's `vocab`).
-REGISTRY = {
-    "wer": ("wer", None),
-    "cer": ("cer", None),
-    "insertion_rate": ("insertion_rate", None),
-    "key_term_recall": ("ktr", "vocabulary"),
-    "key_term_precision": ("ktp", "vocabulary"),
-    "key_term_fscore": ("ktf", "vocabulary"),
-}
+# API metric types are BeWER registry names. The API's `vocabulary` param is BeWER's `vocab`.
+VOCABULARY_PARAM = "vocabulary"
 
 # API value name -> BeWER attribute name, where they differ.
 VALUE_NAMES = {"num_false_positives": "num_fp"}
@@ -88,13 +83,28 @@ def stage_kwargs(params: dict) -> dict:
 
 def registry_call(spec: dict) -> tuple[str, dict]:
     """Return the BeWER registry name and kwargs for an API metric spec."""
-    name, vocab_key = REGISTRY[spec["type"]]
     params = spec.get("params", {})
     kw = {k: v for k, v in params.items() if k not in ENVELOPE}
     kw.update(stage_kwargs(params))
-    if vocab_key:
-        kw["vocab"] = kw.pop(vocab_key)
-    return name, kw
+    if VOCABULARY_PARAM in kw:
+        kw["vocab"] = kw.pop(VOCABULARY_PARAM)
+    return spec["type"], kw
+
+
+def reachable_alignments(registry_name: str) -> set[str]:
+    """Return the alignment metrics BeWER's static dependency graph reaches from a metric type."""
+    found: set[str] = set()
+    seen = {registry_name}
+    stack = [registry_name]
+    while stack:
+        for edge in METRIC_REGISTRY.metric_classes[stack.pop()].dependencies().values():
+            for target in edge.targets or ():
+                if edge.type is MetricPropertyType.ALIGNMENT:
+                    found.add(target)
+                elif target not in seen:
+                    seen.add(target)
+                    stack.append(target)
+    return found
 
 
 def api_value(api_type: str, metric: Any, src: Any, kw: dict) -> float | None:
@@ -107,7 +117,7 @@ def api_value(api_type: str, metric: Any, src: Any, kw: dict) -> float | None:
         undefined = metric.num_matches + metric.num_fp == 0
     elif api_type == "key_term_fscore":  # denominator is zero iff TP = FN = FP = 0
         kw = {k: v for k, v in kw.items() if k != "beta"}
-        recall, precision = src.metrics.get("ktr")(**kw), src.metrics.get("ktp")(**kw)
+        recall, precision = src.metrics.get("key_term_recall")(**kw), src.metrics.get("key_term_precision")(**kw)
         undefined = recall.num_ref_terms == 0 and precision.num_matches + precision.num_fp == 0
     else:
         undefined = False
@@ -155,11 +165,16 @@ def check_alignment_configs(c: Checker, resp: dict) -> None:
     }
     c.check(len(set(configs.values())) == len(configs), "alignments not deduplicated")
     resolved = {m["metric_id"]: m["params"] for m in resp["metrics"]}
+    listed = [mid for a in resp["alignments"].values() for mid in a["metric_ids"]]
+    for m in resp["metrics"]:
+        uses_alignment = bool(reachable_alignments(m["type"]))
+        c.check(("alignment" in m["params"]) == uses_alignment, f"{m['metric_id']} alignment echo")
+        c.check(listed.count(m["metric_id"]) == int(uses_alignment), f"{m['metric_id']} alignment listing")
     for key, a in resp["alignments"].items():
         for mid in a["metric_ids"]:
             rp = resolved.get(mid)
             ok = rp is not None and configs[key] == (
-                rp["alignment"]["algorithm"],
+                rp.get("alignment", {}).get("algorithm"),
                 rp["standardizer"],
                 rp["tokenizer"],
                 rp["normalizer"],
@@ -208,12 +223,29 @@ def check_aggregated(c: Checker, req: dict, resp: dict, ds: Dataset) -> None:
             c.check((ci.low, ci.high) == (ci_resp.get("low"), ci_resp.get("high")), f"{spec['metric_id']} CI")
 
 
+def check_catalog(c: Checker, catalog: dict) -> None:
+    """Check each catalog entry's type and alignments against BeWER's registry and dependency graph."""
+    for entry in catalog["metrics"]:
+        label = f"catalog {entry['type']}"
+        c.check(entry["type"] in METRIC_REGISTRY.metric_classes, f"{label} not a BeWER registry name")
+        if entry["type"] not in METRIC_REGISTRY.metric_classes:
+            continue
+        expected = reachable_alignments(entry["type"])
+        c.check(set(entry["supported_alignments"]) == expected, f"{label} supported_alignments")
+        alignment = entry["params_schema"]["properties"].get("alignment")
+        c.check((alignment is not None) == bool(expected), f"{label} alignment param presence")
+        if alignment is not None:
+            enum = alignment["properties"]["algorithm"]["enum"]
+            c.check(set(enum) == expected, f"{label} alignment enum")
+
+
 def main(examples_dir: pathlib.Path) -> int:
     req = load_jsonc(examples_dir / "post_evaluations_request.jsonc")
     resp = load_jsonc(examples_dir / "post_evaluations_response.jsonc")
-    load_jsonc(examples_dir / "get_metrics_response.jsonc")  # syntax check only
+    catalog = load_jsonc(examples_dir / "get_metrics_response.jsonc")
 
     c = Checker()
+    check_catalog(c, catalog)
     ids = [m["metric_id"] for m in req["metrics"]]
     c.check([m["metric_id"] for m in resp["metrics"]] == ids, "metrics[] id echo")
     c.check([m["metric_id"] for m in resp["aggregated"]["micro"]] == ids, "aggregated.micro id echo")
