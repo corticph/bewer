@@ -3,11 +3,11 @@
 import pytest
 
 from bewer import Dataset, Vocabulary, get_config
-from bewer.metrics.key_term.key_term_error_rate import KTER, KTER_
+from bewer.metrics.key_term.key_term_error_rate import KeyTermErrorRate, KeyTermErrorRate_
 
 
-class TestKTERExampleMetric:
-    """Tests for KTER_ (ExampleMetric) class."""
+class TestKeyTermErrorRateExampleMetric:
+    """Tests for KeyTermErrorRate_ (ExampleMetric) class."""
 
     @pytest.fixture
     def dataset_single_keyword_match(self):
@@ -152,7 +152,7 @@ class TestKTERExampleMetric:
         assert key_term_error_rate.value == 0.0
 
 
-class TestKTERNormalization:
+class TestKeyTermErrorRateNormalization:
     """Tests for KTER with normalizer="none"."""
 
     def test_unnormalized_casing_mismatch(self):
@@ -178,8 +178,8 @@ class TestKTERNormalization:
         assert key_term_error_rate.num_errors == 0
 
 
-class TestKTERDatasetMetric:
-    """Tests for KTER (dataset-level Metric) class."""
+class TestKeyTermErrorRateDatasetMetric:
+    """Tests for KeyTermErrorRate (dataset-level Metric) class."""
 
     @pytest.fixture
     def keyword_dataset(self):
@@ -232,7 +232,7 @@ class TestKTERDatasetMetric:
             dataset.metrics.key_term_error_rate(vocab="terms").value
 
 
-class TestKTERParameterValidation:
+class TestKeyTermErrorRateParameterValidation:
     """Tests for KTER parameter validation."""
 
     def test_missing_vocab_param_raises(self):
@@ -260,27 +260,27 @@ class TestKTERParameterValidation:
             dataset.metrics.key_term_error_rate(vocab=123)
 
 
-class TestKTERMetricAttributes:
-    """Tests for KTER metric attributes."""
+class TestKeyTermErrorRateMetricAttributes:
+    """Tests for KeyTermErrorRate metric attributes."""
 
     def test_short_name_base(self):
-        assert KTER.short_name_base == "KTER"
+        assert KeyTermErrorRate.short_name_base == "KTER"
 
     def test_long_name_base(self):
-        assert KTER.long_name_base == "Key-Term Error Rate"
+        assert KeyTermErrorRate.long_name_base == "Key-Term Error Rate"
 
     def test_description(self):
-        assert len(KTER.description) > 0
+        assert len(KeyTermErrorRate.description) > 0
 
     def test_example_cls(self):
-        assert KTER.example_cls == KTER_
+        assert KeyTermErrorRate.example_cls == KeyTermErrorRate_
 
     def test_metric_values_main(self):
-        values = KTER.metric_values()
+        values = KeyTermErrorRate.metric_values()
         assert values["main"] == "value"
 
     def test_metric_values_other(self):
-        values = KTER.metric_values()
+        values = KeyTermErrorRate.metric_values()
         assert "num_errors" in values["other"]
         assert "num_key_terms" in values["other"]
 
@@ -302,7 +302,7 @@ class TestKTERMetricAttributes:
         assert kter1 is kter2
 
 
-class TestKTERSharesKTOutcomes:
+class TestKeyTermErrorRateSharesKTOutcomes:
     """Tests that KTER and KTR share the same _KTOutcomes instance."""
 
     def test_kter_and_ktr_share_kt_outcomes(self):

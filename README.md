@@ -322,7 +322,7 @@ assert wer is dataset.metrics.wer(normalizer="default")
 | [`>`](src/bewer/metrics/alignment/levenshtein.py) Levenshtein Alignment | Alignment | `levenshtein` |
 | [`>`](src/bewer/metrics/alignment/error_align.py) Error Alignment | Alignment | `error_align` |
 | **Dataset statistics** | | |
-| [`>`](src/bewer/metrics/summary/summary.py) Dataset Summary | Summary | `summary` |
+| [`>`](src/bewer/metrics/summary/summary.py) Dataset Summary | Summary | `dataset_summary` |
 
 ## Metric Presets Catalog
 

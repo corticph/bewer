@@ -3,11 +3,11 @@
 import pytest
 
 from bewer import Dataset, Vocabulary, get_config
-from bewer.metrics.key_term.key_term_fscore import KTF, KTF_
+from bewer.metrics.key_term.key_term_fscore import KeyTermFScore, KeyTermFScore_
 
 
-class TestKTFExampleMetric:
-    """Tests for KTF_ (ExampleMetric) class."""
+class TestKeyTermFScoreExampleMetric:
+    """Tests for KeyTermFScore_ (ExampleMetric) class."""
 
     @pytest.fixture
     def dataset_perfect(self):
@@ -119,8 +119,8 @@ class TestKTFExampleMetric:
         assert key_term_fscore.value == pytest.approx(expected)
 
 
-class TestKTFDatasetMetric:
-    """Tests for KTF (dataset-level Metric) class."""
+class TestKeyTermFScoreDatasetMetric:
+    """Tests for KeyTermFScore (dataset-level Metric) class."""
 
     @pytest.fixture
     def mixed_dataset(self):
@@ -165,27 +165,27 @@ class TestKTFDatasetMetric:
         assert ktf_f1.value != ktf_f2.value
 
 
-class TestKTFMetricAttributes:
-    """Tests for KTF metric attributes."""
+class TestKeyTermFScoreMetricAttributes:
+    """Tests for KeyTermFScore metric attributes."""
 
     def test_short_name_base(self):
-        assert KTF.short_name_base == "KTF"
+        assert KeyTermFScore.short_name_base == "KTF"
 
     def test_long_name_base(self):
-        assert KTF.long_name_base == "Key-Term F-Score"
+        assert KeyTermFScore.long_name_base == "Key-Term F-Score"
 
     def test_description(self):
-        assert len(KTF.description) > 0
+        assert len(KeyTermFScore.description) > 0
 
     def test_example_cls(self):
-        assert KTF.example_cls == KTF_
+        assert KeyTermFScore.example_cls == KeyTermFScore_
 
     def test_metric_values_main(self):
-        assert KTF.metric_values()["main"] == "value"
+        assert KeyTermFScore.metric_values()["main"] == "value"
 
     def test_metric_values_other(self):
         """KTF only exposes the main value — no supporting sub-metrics."""
-        assert KTF.metric_values()["other"] == []
+        assert KeyTermFScore.metric_values()["other"] == []
 
     def test_beta_in_short_name(self):
         """Test that beta parameter appears in the metric short name."""

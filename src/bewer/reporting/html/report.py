@@ -215,7 +215,7 @@ def render_report_html(
         for spec in report_summary:
             values = []
             for ds in dataset_list:
-                value = getattr(ds.metrics.summary(), spec.name)
+                value = getattr(ds.metrics.dataset_summary(), spec.name)
                 values.append(f"{value:{spec.format}}")
             label = spec.label if spec.label is not None else spec.name
             resolved_summary.append({"name": label, "values": values})
@@ -229,7 +229,7 @@ def render_report_html(
 
         resolved_summary = []
         for spec in report_summary:
-            value = getattr(ds.metrics.summary(), spec.name)
+            value = getattr(ds.metrics.dataset_summary(), spec.name)
             label = spec.label if spec.label is not None else spec.name
             resolved_summary.append({"name": label, "value": f"{value:{spec.format}}"})
 

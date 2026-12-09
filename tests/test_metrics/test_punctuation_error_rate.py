@@ -1,10 +1,10 @@
 """Tests for bewer.metrics.general.punctuation_error_rate module."""
 
-from bewer.metrics.general.punctuation_error_rate import PER, PER_
+from bewer.metrics.general.punctuation_error_rate import PunctuationErrorRate, PunctuationErrorRate_
 
 
-class TestPERExampleMetric:
-    """Tests for PER_ (ExampleMetric) class."""
+class TestPunctuationErrorRateExampleMetric:
+    """Tests for PunctuationErrorRate_ (ExampleMetric) class."""
 
     def test_perfect_match(self, empty_dataset):
         """PER is 0 when all punctuation is correct."""
@@ -195,7 +195,7 @@ class TestPERExampleMetric:
         assert per.value == 0.0
 
 
-class TestPERCustomPunctChars:
+class TestPunctuationErrorRateCustomPunctChars:
     """Tests for custom punct_chars parameter."""
 
     def test_custom_punct_chars(self, empty_dataset):
@@ -222,8 +222,8 @@ class TestPERCustomPunctChars:
         assert per.value == 0.0
 
 
-class TestPERDatasetMetric:
-    """Tests for PER (dataset-level Metric) class."""
+class TestPunctuationErrorRateDatasetMetric:
+    """Tests for PunctuationErrorRate (dataset-level Metric) class."""
 
     def test_value_perfect_match(self, empty_dataset):
         """Dataset-level PER is 0 for perfect matches."""
@@ -254,8 +254,8 @@ class TestPERDatasetMetric:
         assert per.num_edits == 0
 
 
-class TestPERMetricAttributes:
-    """Tests for PER metric class attributes."""
+class TestPunctuationErrorRateMetricAttributes:
+    """Tests for PunctuationErrorRate metric class attributes."""
 
     def test_short_name(self, sample_dataset):
         per = sample_dataset.metrics.punctuation_error_rate()
@@ -271,26 +271,26 @@ class TestPERMetricAttributes:
 
     def test_example_cls(self, sample_dataset):
         per = sample_dataset.metrics.punctuation_error_rate()
-        assert per.example_cls == PER_
+        assert per.example_cls == PunctuationErrorRate_
 
 
-class TestPERMetricValues:
-    """Tests for PER metric_values method."""
+class TestPunctuationErrorRateMetricValues:
+    """Tests for PunctuationErrorRate metric_values method."""
 
     def test_example_metric_values_main(self):
-        values = PER_.metric_values()
+        values = PunctuationErrorRate_.metric_values()
         assert values["main"] == "value"
 
     def test_example_metric_values_other(self):
-        values = PER_.metric_values()
+        values = PunctuationErrorRate_.metric_values()
         for name in ["num_substitutions", "num_insertions", "num_deletions", "num_correct", "num_edits"]:
             assert name in values["other"]
 
     def test_dataset_metric_values_main(self):
-        values = PER.metric_values()
+        values = PunctuationErrorRate.metric_values()
         assert values["main"] == "value"
 
     def test_dataset_metric_values_other(self):
-        values = PER.metric_values()
+        values = PunctuationErrorRate.metric_values()
         for name in ["num_substitutions", "num_insertions", "num_deletions", "num_correct", "num_edits"]:
             assert name in values["other"]

@@ -3,11 +3,11 @@
 import pytest
 
 from bewer import Dataset, Vocabulary, get_config
-from bewer.metrics.key_term.key_term_precision import KTP, KTP_
+from bewer.metrics.key_term.key_term_precision import KeyTermPrecision, KeyTermPrecision_
 
 
-class TestKTPExampleMetric:
-    """Tests for KTP_ (ExampleMetric) class."""
+class TestKeyTermPrecisionExampleMetric:
+    """Tests for KeyTermPrecision_ (ExampleMetric) class."""
 
     @pytest.fixture
     def dataset_keyword_match(self):
@@ -97,8 +97,8 @@ class TestKTPExampleMetric:
         assert key_term_precision.num_matches == 1
 
 
-class TestKTPDatasetMetric:
-    """Tests for KTP (dataset-level Metric) class."""
+class TestKeyTermPrecisionDatasetMetric:
+    """Tests for KeyTermPrecision (dataset-level Metric) class."""
 
     @pytest.fixture
     def ktp_dataset(self):
@@ -151,25 +151,25 @@ class TestKTPDatasetMetric:
             dataset.metrics.key_term_precision(vocab="animals").value
 
 
-class TestKTPMetricAttributes:
-    """Tests for KTP metric attributes."""
+class TestKeyTermPrecisionMetricAttributes:
+    """Tests for KeyTermPrecision metric attributes."""
 
     def test_short_name_base(self):
-        assert KTP.short_name_base == "KTP"
+        assert KeyTermPrecision.short_name_base == "KTP"
 
     def test_long_name_base(self):
-        assert KTP.long_name_base == "Key-Term Precision"
+        assert KeyTermPrecision.long_name_base == "Key-Term Precision"
 
     def test_description(self):
-        assert len(KTP.description) > 0
+        assert len(KeyTermPrecision.description) > 0
 
     def test_example_cls(self):
-        assert KTP.example_cls == KTP_
+        assert KeyTermPrecision.example_cls == KeyTermPrecision_
 
     def test_metric_values_main(self):
-        assert KTP.metric_values()["main"] == "value"
+        assert KeyTermPrecision.metric_values()["main"] == "value"
 
     def test_metric_values_other(self):
-        values = KTP.metric_values()
+        values = KeyTermPrecision.metric_values()
         assert "num_matches" in values["other"]
         assert "num_fp" in values["other"]

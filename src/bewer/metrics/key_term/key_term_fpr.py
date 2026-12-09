@@ -6,10 +6,10 @@ from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPro
 
 from ._keyterm_params import KeyTermSubsetParams
 
-__all__ = ["KTFPR"]
+__all__ = ["KeyTermFPR"]
 
 
-class KTFPR_(ExampleMetric):
+class KeyTermFPR_(ExampleMetric):
     @metric_property(type=MetricPropertyType.VALUE)
     def num_fp(self) -> int:
         """Get the number of spurious key term token positions in the hypothesis text."""
@@ -29,7 +29,7 @@ class KTFPR_(ExampleMetric):
 
 
 @METRIC_REGISTRY.register("key_term_fpr", tokenizer="key_term")
-class KTFPR(Metric):
+class KeyTermFPR(Metric):
     short_name_base = "KTFPR"
     long_name_base = "Key-Term False-Positive Rate"
     description = (
@@ -39,7 +39,7 @@ class KTFPR(Metric):
         "Only defined for the partial-credit view (partial_credit=True): the exact-match view counts FP at the "
         "occurrence level, not the token-position level, so dividing by N_R has no principled interpretation."
     )
-    example_cls = KTFPR_
+    example_cls = KeyTermFPR_
     _kt_outcomes = dependency("_kt_outcomes", forward=("vocab", "allow_subset_matches", "partial_credit"))
 
     @dataclass

@@ -6,10 +6,10 @@ from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPro
 
 from ._keyterm_params import KeyTermSubsetParams
 
-__all__ = ["KTF"]
+__all__ = ["KeyTermFScore"]
 
 
-class KTF_(ExampleMetric):
+class KeyTermFScore_(ExampleMetric):
     @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the example-level key term F-score."""
@@ -22,7 +22,7 @@ class KTF_(ExampleMetric):
 
 
 @METRIC_REGISTRY.register("key_term_fscore", tokenizer="key_term")
-class KTF(Metric):
+class KeyTermFScore(Metric):
     short_name_base = "KTF"
     long_name_base = "Key-Term F-Score"
     description = (
@@ -33,7 +33,7 @@ class KTF(Metric):
         "examples before applying the formula, so examples with more key terms contribute more to the final score. "
         "Computed as: (1 + beta²) × TP / ((1 + beta²) × TP + beta² × FN + FP)."
     )
-    example_cls = KTF_
+    example_cls = KeyTermFScore_
     _kt_outcomes = dependency("_kt_outcomes", forward=("vocab", "allow_subset_matches", "partial_credit"))
 
     @dataclass

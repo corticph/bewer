@@ -6,10 +6,10 @@ from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPro
 
 from ._keyterm_params import KeyTermSubsetParams
 
-__all__ = ["KTR"]
+__all__ = ["KeyTermRecall"]
 
 
-class KTR_(ExampleMetric):
+class KeyTermRecall_(ExampleMetric):
     @metric_property(type=MetricPropertyType.VALUE)
     def num_matches(self) -> int:
         """Get the number of key terms correctly transcribed in the hypothesis text."""
@@ -30,7 +30,7 @@ class KTR_(ExampleMetric):
 
 
 @METRIC_REGISTRY.register("key_term_recall", tokenizer="key_term")
-class KTR(Metric):
+class KeyTermRecall(Metric):
     short_name_base = "KTR"
     long_name_base = "Key-Term Recall"
     description = (
@@ -41,7 +41,7 @@ class KTR(Metric):
         "key term spans, giving proportional credit for partially correct multi-token terms. "
         "KTR is the complement of KTER (Key-Term Error Rate): KTR = 1 - KTER."
     )
-    example_cls = KTR_
+    example_cls = KeyTermRecall_
     _kt_outcomes = dependency("_kt_outcomes", forward=("vocab", "allow_subset_matches", "partial_credit"))
 
     @dataclass

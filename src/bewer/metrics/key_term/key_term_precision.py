@@ -6,10 +6,10 @@ from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPro
 
 from ._keyterm_params import KeyTermSubsetParams
 
-__all__ = ["KTP"]
+__all__ = ["KeyTermPrecision"]
 
 
-class KTP_(ExampleMetric):
+class KeyTermPrecision_(ExampleMetric):
     @metric_property(type=MetricPropertyType.VALUE)
     def num_matches(self) -> int:
         """Get the number of key terms correctly transcribed in the hypothesis text."""
@@ -30,7 +30,7 @@ class KTP_(ExampleMetric):
 
 
 @METRIC_REGISTRY.register("key_term_precision", tokenizer="key_term")
-class KTP(Metric):
+class KeyTermPrecision(Metric):
     short_name_base = "KTP"
     long_name_base = "Key-Term Precision"
     description = (
@@ -40,7 +40,7 @@ class KTP(Metric):
         "When partial_credit=True (partial-credit view), TP and FP are counted at the token-position level within "
         "key term spans, giving proportional credit for partially correct multi-token terms."
     )
-    example_cls = KTP_
+    example_cls = KeyTermPrecision_
     _kt_outcomes = dependency("_kt_outcomes", forward=("vocab", "allow_subset_matches", "partial_credit"))
 
     @dataclass

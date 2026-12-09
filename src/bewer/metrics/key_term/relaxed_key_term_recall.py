@@ -8,7 +8,7 @@ from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPro
 from ._keyterm_params import KeyTermSubsetParams
 from ._rkt_outcomes import TermOutcome
 
-__all__ = ["RKTR"]
+__all__ = ["RelaxedKeyTermRecall"]
 
 
 def _is_tp(ts: TermOutcome, threshold: float) -> bool:
@@ -17,7 +17,7 @@ def _is_tp(ts: TermOutcome, threshold: float) -> bool:
     return cer <= threshold
 
 
-class RKTR_(ExampleMetric):
+class RelaxedKeyTermRecall_(ExampleMetric):
     @metric_property(type=MetricPropertyType.VALUE)
     def tp_alignments(self) -> list[Alignment]:
         """Get alignment segments for each key term classified as TP."""
@@ -49,7 +49,7 @@ class RKTR_(ExampleMetric):
 
 
 @METRIC_REGISTRY.register("relaxed_key_term_recall", tokenizer="key_term")
-class RKTR(Metric):
+class RelaxedKeyTermRecall(Metric):
     short_name_base = "RKTR"
     long_name_base = "Relaxed Key-Term Recall"
     description = (
@@ -57,7 +57,7 @@ class RKTR(Metric):
         "if its character error rate (CER) against the aligned hypothesis text is at or below the given "
         "threshold. Alignment is derived from error_align. With threshold=0.0, RKTR is equivalent to KTR."
     )
-    example_cls = RKTR_
+    example_cls = RelaxedKeyTermRecall_
     _rkt_outcomes = dependency("_rkt_outcomes", forward=("vocab", "allow_subset_matches"))
 
     @dataclass
