@@ -28,3 +28,8 @@ repos:
     -   id: poetry-check  # Validate the pyproject.toml file.
     -   id: poetry-lock  # Lock dependencies on changes to the pyproject.toml.
     -   id: poetry-install  # Install dependencies from the lock file on checkout and merge.
+-   repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.20.1
+    hooks:
+    -   id: commitizen  # Check commit messages against the Conventional Commits specification.
+        stages: [commit-msg]

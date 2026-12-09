@@ -188,6 +188,15 @@ config = BewerConfig(
 - The project uses semantic versioning via git tags (hatch-vcs)
 - Pre-commit hooks include poetry-lock which auto-updates on pyproject.toml changes
 
+## Commit Messages
+
+Commit messages and PR titles must follow the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) specification (e.g., `feat: add Spanish config`, `fix(scope): resolve tokenizer bug`, `feat!:` for breaking changes).
+
+- PRs are squash-merged, so the PR title becomes the commit message on `main`; give PRs conventional titles.
+- The commitizen commit-msg pre-commit hook checks local commits, and the Commit Check workflow validates PR titles in CI.
+- Use `--no-verify` to bypass the local hook for work-in-progress commits, then rebase them into conventional commits before opening a PR.
+- Version bumps remain driven by the PR version labels (see below), not by commit types.
+
 ## Versioning & Releases
 
 The project follows SemVer with the pre-1.0 convention:
