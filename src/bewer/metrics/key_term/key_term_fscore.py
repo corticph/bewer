@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, dependency, metric_property
+from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPropertyType, dependency, metric_property
 
 from ._keyterm_params import KeyTermSubsetParams
 
@@ -10,7 +10,7 @@ __all__ = ["KTF"]
 
 
 class KTF_(ExampleMetric):
-    @metric_property(type="main")
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the example-level key term F-score."""
         outcomes = self.parent_metric._kt_outcomes[self.example.index]
@@ -59,7 +59,7 @@ class KTF(Metric):
                 raise ValueError(f"beta must be positive, got {self.beta}.")
             super().validate()
 
-    @metric_property(type="main")
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the key term F-score."""
         beta_sq = self.params.beta**2

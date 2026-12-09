@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from rapidfuzz.distance import Levenshtein
 
 from bewer.alignment import Alignment
-from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, dependency, metric_property
+from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPropertyType, dependency, metric_property
 
 from ._keyterm_params import KeyTermSubsetParams
 
@@ -64,7 +64,7 @@ def _join_op_hyps(ops: Alignment) -> str:
 
 
 class _RKTOutcomes_(ExampleMetric):
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def ref_matches(self) -> list[KeyTermMatch]:
         """Key term matches found in the reference text."""
         return self.parent_metric._matcher.find_matches(
@@ -72,7 +72,7 @@ class _RKTOutcomes_(ExampleMetric):
             allow_subset_matches=self.params.allow_subset_matches,
         )
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def term_outcomes(self) -> list[TermOutcome]:
         """Compute TermOutcome for each ref key term match.
 
@@ -95,7 +95,7 @@ class _RKTOutcomes_(ExampleMetric):
             outcomes.append(TermOutcome(char_edits=char_edits, ref_chars=len(ref_text), segment=segment))
         return outcomes
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_ref_terms(self) -> int:
         """Get the number of key terms in the reference text."""
         return len(self.ref_matches)
@@ -112,7 +112,7 @@ class _RKTOutcomes(Metric):
         "Not intended for direct use."
     )
     example_cls = _RKTOutcomes_
-    _error_align = dependency("error_align", type="alignment")
+    _error_align = dependency("error_align", type=MetricPropertyType.ALIGNMENT)
 
     @dataclass
     class param_schema(KeyTermSubsetParams):
@@ -129,7 +129,7 @@ class _RKTOutcomes(Metric):
         vocab = self.dataset.config.vocabularies[self.params.vocab]
         return vocab.build_matcher(self.dataset)
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_ref_terms(self) -> int:
         """Get the total number of key terms in the reference texts."""
         return sum(em.num_ref_terms for em in self)

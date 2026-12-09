@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, dependency, metric_property
+from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPropertyType, dependency, metric_property
 
 from ._keyterm_params import KeyTermSubsetParams
 
@@ -10,17 +10,17 @@ __all__ = ["KTCER"]
 
 
 class KTCER_(ExampleMetric):
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_char_edits(self) -> int:
         """Get the total character edits across all key term occurrences in the example."""
         return sum(ts.char_edits for ts in self.parent_metric._rkt_outcomes[self.example.index].term_outcomes)
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def ref_chars(self) -> int:
         """Get the total reference character count across all key term occurrences in the example."""
         return sum(ts.ref_chars for ts in self.parent_metric._rkt_outcomes[self.example.index].term_outcomes)
 
-    @metric_property(type="main")
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the example-level key term character error rate."""
         if self.ref_chars == 0:
@@ -50,17 +50,17 @@ class KTCER(Metric):
             allow_subset_matches: Whether to allow subset matches.
         """
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_char_edits(self) -> int:
         """Get the total character edits across all key term occurrences."""
         return sum(em.num_char_edits for em in self)
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def ref_chars(self) -> int:
         """Get the total reference character count across all key term occurrences."""
         return sum(em.ref_chars for em in self)
 
-    @metric_property(type="main")
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the key term character error rate."""
         if self.ref_chars == 0:

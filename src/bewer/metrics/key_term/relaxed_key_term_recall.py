@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from bewer.alignment import Alignment
-from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, dependency, metric_property
+from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPropertyType, dependency, metric_property
 
 from ._keyterm_params import KeyTermSubsetParams
 from ._rkt_outcomes import TermOutcome
@@ -18,29 +18,29 @@ def _is_tp(ts: TermOutcome, threshold: float) -> bool:
 
 
 class RKTR_(ExampleMetric):
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def tp_alignments(self) -> list[Alignment]:
         """Get alignment segments for each key term classified as TP."""
         outcomes = self.parent_metric._rkt_outcomes[self.example.index].term_outcomes
         return [ts.segment for ts in outcomes if _is_tp(ts, self.params.threshold)]
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def fn_alignments(self) -> list[Alignment]:
         """Get alignment segments for each key term classified as FN."""
         outcomes = self.parent_metric._rkt_outcomes[self.example.index].term_outcomes
         return [ts.segment for ts in outcomes if not _is_tp(ts, self.params.threshold)]
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_relaxed_matches(self) -> int:
         """Get the number of key terms classified as TP in the hypothesis text."""
         return len(self.tp_alignments)
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_ref_terms(self) -> int:
         """Get the number of key terms in the reference text."""
         return self.parent_metric._rkt_outcomes[self.example.index].num_ref_terms
 
-    @metric_property(type="main")
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the example-level relaxed key term recall."""
         if self.num_ref_terms == 0:
@@ -78,7 +78,7 @@ class RKTR(Metric):
                 raise ValueError(f"threshold must be between 0.0 and 1.0, got {self.threshold}.")
             super().validate()
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_relaxed_matches(self) -> int:
         """Get the number of key terms classified as TP across all hypothesis texts."""
         return sum(
@@ -86,12 +86,12 @@ class RKTR(Metric):
             for ex in self._src
         )
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_ref_terms(self) -> int:
         """Get the number of key terms in the reference texts."""
         return self._rkt_outcomes.num_ref_terms
 
-    @metric_property(type="main")
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the relaxed key term recall."""
         if self.num_ref_terms == 0:

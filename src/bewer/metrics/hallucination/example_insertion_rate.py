@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, dependency, metric_property
+from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPropertyType, dependency, metric_property
 from bewer.metrics.hallucination._insertion_params import InsertionParams
 
 __all__ = ["ExampleInsertionRate"]
 
 
 class ExampleInsertionRate_(ExampleMetric):
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_insertions(self) -> int:
         """Get the number of qualifying insertions in this example."""
         return self.parent_metric._insertion_rate[self.example.index].num_insertions
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def has_insertions(self) -> bool:
         """Whether the example has any qualifying insertions."""
         return self.num_insertions > 0
@@ -39,17 +39,17 @@ class ExampleInsertionRate(Metric):
     param_schema = InsertionParams
     _insertion_rate = dependency("insertion_rate", forward=("min_run_length", "alignment"))
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_examples_with_insertions(self) -> int:
         """Get the number of examples with at least one qualifying insertion."""
         return sum(1 for em in self if em.has_insertions)
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_examples(self) -> int:
         """Get the total number of examples."""
         return len(self)
 
-    @metric_property(type="main")
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the fraction of examples with at least one qualifying insertion."""
         if self.num_examples == 0:
