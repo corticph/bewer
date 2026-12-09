@@ -14,9 +14,9 @@
           "num_samples": 1000,
           "seed": 42
         },
-        "standardization": "default",
-        "tokenization": "default",
-        "normalization": "default"
+        "standardizer": "default",
+        "tokenizer": "default",
+        "normalizer": "default"
       }
     },
     {
@@ -24,9 +24,9 @@
       "type": "cer",
       "params": {
         "alignment": { "algorithm": "levenshtein" },
-        "standardization": "default",
-        "tokenization": "default",
-        "normalization": "default"
+        "standardizer": "default",
+        "tokenizer": "default",
+        "normalizer": "default"
       }
     },
     {
@@ -34,9 +34,9 @@
       "type": "key_term_recall",
       "params": {
         "alignment": { "algorithm": "levenshtein" },
-        "standardization": "default",
-        "tokenization": "key_term",
-        "normalization": "default",
+        "standardizer": "default",
+        "tokenizer": "key_term",
+        "normalizer": "default",
         "vocabulary": "drugs",
         "allow_subset_matches": false,
         "partial_credit": false
@@ -47,9 +47,9 @@
       "type": "key_term_precision",
       "params": {
         "alignment": { "algorithm": "levenshtein" },
-        "standardization": "default",
-        "tokenization": "key_term",
-        "normalization": "default",
+        "standardizer": "default",
+        "tokenizer": "key_term",
+        "normalizer": "default",
         "vocabulary": "drugs",
         "allow_subset_matches": false,
         "partial_credit": false
@@ -60,9 +60,9 @@
       "type": "key_term_fscore",
       "params": {
         "alignment": { "algorithm": "levenshtein" },
-        "standardization": "default",
-        "tokenization": "key_term",
-        "normalization": "default",
+        "standardizer": "default",
+        "tokenizer": "key_term",
+        "normalizer": "default",
         "vocabulary": "drugs",
         "allow_subset_matches": false,
         "partial_credit": false,
@@ -74,9 +74,9 @@
       "type": "insertion_rate",
       "params": {
         "alignment": { "algorithm": "levenshtein" },
-        "standardization": "default",
-        "tokenization": "default",
-        "normalization": "default",
+        "standardizer": "default",
+        "tokenizer": "default",
+        "normalizer": "default",
         "min_run_length": 1
       }
     }
@@ -142,12 +142,12 @@
   "alignments": { // present because return_alignments=true; 5 alignment-based metrics share 2 configs
     "a1": {
       "algorithm": "levenshtein",
-      "standardization": "default", "tokenization": "default", "normalization": "default",
+      "standardizer": "default", "tokenizer": "default", "normalizer": "default",
       "metric_ids": ["wer", "cer", "insertion_rate"]
     },
     "a2": {
       "algorithm": "levenshtein",
-      "standardization": "default", "tokenization": "key_term", "normalization": "default",
+      "standardizer": "default", "tokenizer": "key_term", "normalizer": "default",
       "metric_ids": ["key_term_recall:drugs", "key_term_precision:drugs", "key_term_fscore:drugs"]
     }
   },

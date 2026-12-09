@@ -20,12 +20,12 @@ info:
 
     **Layering.** `config` names a registered config preset: the namespace
     that maps pipeline stage names to implementations, and that owns
-    built-in vocabularies. The stage names (`standardization`,
-    `tokenization`, `normalization`) select the pipeline within that
+    built-in vocabularies. The stage names (`standardizer`,
+    `tokenizer`, `normalizer`) select the pipeline within that
     config, as flattened fields of a metric's `params`. The reserved
-    stage name `none` skips a stage: `standardization: none` keeps the
+    stage name `none` skips a stage: `standardizer: none` keeps the
     text as submitted (no Unicode NFC, no apostrophe/hyphen/slash
-    unification), and `normalization: none` compares the standardized
+    unification), and `normalizer: none` compares the standardized
     tokens without normalization. Tokenization cannot be skipped.
 
 
@@ -505,12 +505,12 @@ components:
     AlignmentConfig:
       type: object
       description: A resolved alignment configuration and the metrics that use it.
-      required: [algorithm, standardization, tokenization, normalization, metric_ids]
+      required: [algorithm, standardizer, tokenizer, normalizer, metric_ids]
       properties:
         algorithm: { $ref: "#/components/schemas/AlignmentAlgorithm" }
-        standardization: { type: string, description: "Resolved standardizer stage, or `none`." }
-        tokenization: { type: string, description: Resolved tokenizer stage. }
-        normalization: { type: string, description: "Resolved normalizer stage, or `none`." }
+        standardizer: { type: string, description: "Resolved standardizer stage, or `none`." }
+        tokenizer: { type: string, description: Resolved tokenizer stage. }
+        normalizer: { type: string, description: "Resolved normalizer stage, or `none`." }
         metric_ids:
           type: array
           items: { type: string }
@@ -566,7 +566,7 @@ components:
           type: [string, "null"]
           description: >
             Reference token as compared (or fragment, for error_align):
-            normalized, or standardized when normalization is `none`. Null
+            normalized, or standardized under `normalizer: none`. Null
             for insert. ref_span locates it in the standardized reference.
         hyp:
           type: [string, "null"]
@@ -578,7 +578,7 @@ components:
           items: { type: integer }
           minItems: 2
           maxItems: 2
-          description: "[start, stop) character span into the standardized reference (the submitted text under `standardization: none`)."
+          description: "[start, stop) character span into the standardized reference (the submitted text under `standardizer: none`)."
         hyp_span:
           type: [array, "null"]
           items: { type: integer }
@@ -652,9 +652,9 @@ components:
       properties:
         alignment: { $ref: "#/components/schemas/AlignmentSpec" }
         confidence_interval: { $ref: "#/components/schemas/ConfidenceIntervalSpec" }
-        standardization: { type: string, description: "Standardizer stage name from the request's config, or `none` to keep the text as submitted. Omitted -> the type's registered default." }
-        tokenization: { type: string, description: Tokenizer stage name from the request's config. Omitted -> the type's registered default. }
-        normalization: { type: string, description: "Normalizer stage name from the request's config, or `none` to compare standardized tokens without normalization. Omitted -> the type's registered default." }
+        standardizer: { type: string, description: "Standardizer stage name from the request's config, or `none` to keep the text as submitted. Omitted -> the type's registered default." }
+        tokenizer: { type: string, description: Tokenizer stage name from the request's config. Omitted -> the type's registered default. }
+        normalizer: { type: string, description: "Normalizer stage name from the request's config, or `none` to compare standardized tokens without normalization. Omitted -> the type's registered default." }
 
     VocabularyName:
       type: string

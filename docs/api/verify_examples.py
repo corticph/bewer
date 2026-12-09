@@ -37,11 +37,11 @@ REGISTRY = {
 # API value name -> BeWER attribute name, where they differ.
 VALUE_NAMES = {"num_false_positives": "num_fp"}
 
-# API stage param -> BeWER metric kwarg.
-STAGE_KWARGS = {"standardization": "standardizer", "tokenization": "tokenizer", "normalization": "normalizer"}
+# API stage params; each matches the BeWER metric kwarg of the same name.
+STAGES = ("standardizer", "tokenizer", "normalizer")
 
 # API params that are not BeWER metric params.
-ENVELOPE = ("alignment", "confidence_interval", *STAGE_KWARGS)
+ENVELOPE = ("alignment", "confidence_interval", *STAGES)
 
 ALIGNMENT_COUNTS = ("num_matches", "num_substitutions", "num_insertions", "num_deletions", "num_edits")
 
@@ -81,9 +81,9 @@ def build_dataset(req: dict) -> Dataset:
     return ds
 
 
-def stage_kwargs(stages: dict) -> dict:
-    """Map API stage names to BeWER kwargs; stage values (including the reserved `none`) pass through."""
-    return {bewer_name: stages[api_name] for api_name, bewer_name in STAGE_KWARGS.items() if api_name in stages}
+def stage_kwargs(params: dict) -> dict:
+    """Pick the stage params; values (including the reserved `none`) pass through as BeWER kwargs."""
+    return {stage: params[stage] for stage in STAGES if stage in params}
 
 
 def registry_call(spec: dict) -> tuple[str, dict]:
@@ -150,7 +150,7 @@ def live_ops(alignment: Any) -> list[dict]:
 def check_alignment_configs(c: Checker, resp: dict) -> None:
     """Check top-level alignment configs are distinct and match each listed metric's resolved config."""
     configs = {
-        key: (a["algorithm"], a["standardization"], a["tokenization"], a["normalization"])
+        key: (a["algorithm"], a["standardizer"], a["tokenizer"], a["normalizer"])
         for key, a in resp["alignments"].items()
     }
     c.check(len(set(configs.values())) == len(configs), "alignments not deduplicated")
@@ -160,9 +160,9 @@ def check_alignment_configs(c: Checker, resp: dict) -> None:
             rp = resolved.get(mid)
             ok = rp is not None and configs[key] == (
                 rp["alignment"]["algorithm"],
-                rp["standardization"],
-                rp["tokenization"],
-                rp["normalization"],
+                rp["standardizer"],
+                rp["tokenizer"],
+                rp["normalizer"],
             )
             c.check(ok, f"alignment {key} lists {mid} with a different config")
 

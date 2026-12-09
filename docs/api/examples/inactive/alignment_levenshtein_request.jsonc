@@ -10,6 +10,6 @@
       "hypothesis": "its a dry cough to day"
     }
   ]
-  // "tokenization": "with_punctuation",  // optional stage override
+  // "tokenizer": "with_punctuation",  // optional stage override
   // "return_ops": true                                    // default true
 }

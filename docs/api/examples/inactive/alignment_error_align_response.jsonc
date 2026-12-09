@@ -6,9 +6,9 @@
 {
   "config": "base",
   "alignment": "error_align",
-  "standardization": "default",
-  "tokenization": "default",
-  "normalization": "default",
+  "standardizer": "default",
+  "tokenizer": "default",
+  "normalizer": "default",
   "examples": [
     {
       "id": "D3",

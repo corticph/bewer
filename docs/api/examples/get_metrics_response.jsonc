@@ -13,9 +13,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "standardization": { "type": "string", "enum": ["default", "none"], "default": "default" },
-          "tokenization": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "default" },
-          "normalization": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
+          "standardizer": { "type": "string", "enum": ["default", "none"], "default": "default" },
+          "tokenizer": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "default" },
+          "normalizer": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
           "alignment": {
             "type": "object",
             "additionalProperties": false,
@@ -55,9 +55,9 @@
           "vocabulary": { "type": "string", "examples": ["orthographically_complex_terms"] }, // built-ins; request vocabularies also valid
           "allow_subset_matches": { "type": "boolean", "default": false },
           "partial_credit": { "type": "boolean", "default": false },
-          "standardization": { "type": "string", "enum": ["default", "none"], "default": "default" },
-          "tokenization": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "key_term" }, // key-term family default
-          "normalization": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
+          "standardizer": { "type": "string", "enum": ["default", "none"], "default": "default" },
+          "tokenizer": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "key_term" }, // key-term family default
+          "normalizer": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
           "alignment": { "$comment": "as for wer" },
           "confidence_interval": { "$comment": "as for wer" }
         }
@@ -84,9 +84,9 @@
           "vocabulary": { "type": "string", "examples": ["orthographically_complex_terms"] },
           "allow_subset_matches": { "type": "boolean", "default": false },
           "partial_credit": { "const": true, "default": true }, // only the partial-credit view is defined
-          "standardization": { "type": "string", "enum": ["default", "none"], "default": "default" },
-          "tokenization": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "key_term" },
-          "normalization": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
+          "standardizer": { "type": "string", "enum": ["default", "none"], "default": "default" },
+          "tokenizer": { "type": "string", "enum": ["default", "with_punctuation", "key_term", "orthographically_complex_term"], "default": "key_term" },
+          "normalizer": { "type": "string", "enum": ["default", "cased", "none"], "default": "default" },
           "alignment": { "$comment": "as for wer" },
           "confidence_interval": { "$comment": "as for wer" }
         }
