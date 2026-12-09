@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, dependency, metric_property
+from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPropertyType, dependency, metric_property
 
 from ._keyterm_params import KeyTermSubsetParams
 
@@ -10,17 +10,17 @@ __all__ = ["KTP"]
 
 
 class KTP_(ExampleMetric):
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_matches(self) -> int:
         """Get the number of key terms correctly transcribed in the hypothesis text."""
         return self.parent_metric._kt_outcomes[self.example.index].num_tp
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_fp(self) -> int:
         """Get the number of spurious key term occurrences in the hypothesis text."""
         return self.parent_metric._kt_outcomes[self.example.index].num_fp
 
-    @metric_property(type="main")
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the example-level key term precision."""
         outcomes = self.parent_metric._kt_outcomes[self.example.index]
@@ -57,17 +57,17 @@ class KTP(Metric):
 
         partial_credit: bool = False
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_matches(self) -> int:
         """Get the number of key terms correctly transcribed in the hypothesis texts."""
         return self._kt_outcomes.num_tp
 
-    @metric_property(type="value")
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_fp(self) -> int:
         """Get the number of spurious key term occurrences in the hypothesis texts."""
         return self._kt_outcomes.num_fp
 
-    @metric_property(type="main")
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the key term precision."""
         if (self._kt_outcomes.num_tp + self._kt_outcomes.num_fp) == 0:
