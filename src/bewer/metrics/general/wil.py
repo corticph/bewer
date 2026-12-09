@@ -8,9 +8,7 @@ computes WIL as exactly that difference.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
-from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricParams, metric_property
+from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPropertyType, dependency, metric_property
 
 __all__ = ["WIL"]
 
@@ -21,7 +19,7 @@ class WIL_(ExampleMetric):
         """The example-level word information preserved this metric negates."""
         return self.parent_metric._wip[self.example.index].value
 
-    @metric_property(is_main=True)
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the example-level word information lost."""
         return 1.0 - self._wip
@@ -37,22 +35,9 @@ class WIL(Metric):
         "Morris, Maier and Green (2004, From WER and RIL to MER and WIL)."
     )
     example_cls = WIL_
+    _wip = dependency("wip")
 
-    @dataclass
-    class param_schema(MetricParams):
-        normalized: bool = True
-
-    @metric_property(is_dependency=True)
-    def _wip(self):
-        """The shared WIP metric instance this metric negates."""
-        return self.dataset.metrics.wip(
-            normalized=self.params.normalized,
-            standardizer=self.standardizer,
-            tokenizer=self.tokenizer,
-            normalizer=self.normalizer,
-        )
-
-    @metric_property(is_main=True)
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the word information lost."""
         return 1.0 - self._wip.value

@@ -1,3 +1,4 @@
+default_install_hook_types: [pre-commit, commit-msg]  # So plain `pre-commit install` also installs the commit-msg hook.
 fail_fast: False
 repos:
 -   repo: https://github.com/pre-commit/pre-commit-hooks
@@ -28,3 +29,8 @@ repos:
     -   id: poetry-check  # Validate the pyproject.toml file.
     -   id: poetry-lock  # Lock dependencies on changes to the pyproject.toml.
     -   id: poetry-install  # Install dependencies from the lock file on checkout and merge.
+-   repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.20.1
+    hooks:
+    -   id: commitizen  # Check commit messages against the Conventional Commits specification.
+        stages: [commit-msg]

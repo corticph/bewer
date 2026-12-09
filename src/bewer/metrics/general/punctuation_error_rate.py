@@ -37,9 +37,9 @@ from dataclasses import dataclass
 
 from rapidfuzz.distance import Levenshtein as RFLevenshtein
 
-from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricParams, metric_property
+from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricParams, MetricPropertyType, metric_property
 
-__all__ = ["PER"]
+__all__ = ["PunctuationErrorRate"]
 
 _PUNCT_MASK = "<PUNCT>"
 
@@ -49,14 +49,14 @@ def _mask_punct(tokens: list[str], punct_set: frozenset[str]) -> list[str]:
     return [_PUNCT_MASK if t and all(c in punct_set for c in t) else t for t in tokens]
 
 
-class PER_(ExampleMetric):
+class PunctuationErrorRate_(ExampleMetric):
     """Example-level Punctuation Error Rate."""
 
     # TODO(#92): Replace the custom alignment logic below with a Levenshtein
     # dependency once #91 enables metrics to configure their preprocessing
     # pipeline (tokenizer + masking normalizer) at computation time.
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def _per_components(self) -> tuple[int, int, int, int, int, int]:
         """Compute and cache PER components.
 
@@ -94,43 +94,43 @@ class PER_(ExampleMetric):
 
         return (s_p, i_p, d_p, c_p, n_punct_ref, n_punct_hyp)
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_substitutions(self) -> int:
         """Number of punctuation substitutions (position correct, value wrong)."""
         return self._per_components[0]
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_insertions(self) -> int:
         """Number of spurious punctuation tokens in the hypothesis."""
         return self._per_components[1]
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_deletions(self) -> int:
         """Number of punctuation tokens missing from the hypothesis."""
         return self._per_components[2]
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_correct(self) -> int:
         """Number of correctly predicted punctuation tokens."""
         return self._per_components[3]
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_punct_ref(self) -> int:
         """Total punctuation tokens in the reference."""
         return self._per_components[4]
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_punct_hyp(self) -> int:
         """Total punctuation tokens in the hypothesis."""
         return self._per_components[5]
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_edits(self) -> int:
         """Total punctuation edits (substitutions + insertions + deletions)."""
         s_p, i_p, d_p, _, _, _ = self._per_components
         return s_p + i_p + d_p
 
-    @metric_property(is_main=True)
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Punctuation error rate for this example."""
         s_p, i_p, d_p, c_p, _, _ = self._per_components
@@ -140,8 +140,8 @@ class PER_(ExampleMetric):
         return (i_p + d_p + s_p) / denom
 
 
-@METRIC_REGISTRY.register("per", tokenizer="with_punctuation")
-class PER(Metric):
+@METRIC_REGISTRY.register("punctuation_error_rate", tokenizer="with_punctuation")
+class PunctuationErrorRate(Metric):
     short_name_base = "PER"
     long_name_base = "Punctuation Error Rate"
     description = (
@@ -152,7 +152,7 @@ class PER(Metric):
         "punctuation substitutions, deletions, insertions, and correct predictions respectively. "
         "A lower PER indicates better punctuation prediction."
     )
-    example_cls = PER_
+    example_cls = PunctuationErrorRate_
 
     @dataclass
     class param_schema(MetricParams):
@@ -179,42 +179,42 @@ class PER(Metric):
             "¿",
         )
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_substitutions(self) -> int:
         """Total punctuation substitutions across all examples."""
         return sum(em.num_substitutions for em in self)
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_insertions(self) -> int:
         """Total punctuation insertions across all examples."""
         return sum(em.num_insertions for em in self)
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_deletions(self) -> int:
         """Total punctuation deletions across all examples."""
         return sum(em.num_deletions for em in self)
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_correct(self) -> int:
         """Total correctly predicted punctuation tokens across all examples."""
         return sum(em.num_correct for em in self)
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_punct_ref(self) -> int:
         """Total punctuation tokens in all reference texts."""
         return sum(em.num_punct_ref for em in self)
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_punct_hyp(self) -> int:
         """Total punctuation tokens in all hypothesis texts."""
         return sum(em.num_punct_hyp for em in self)
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_edits(self) -> int:
         """Total punctuation edits across all examples."""
         return sum(em.num_edits for em in self)
 
-    @metric_property(is_main=True)
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Dataset-level punctuation error rate (micro-averaged)."""
         s_p = self.num_substitutions

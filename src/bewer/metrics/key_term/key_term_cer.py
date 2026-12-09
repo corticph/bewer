@@ -2,25 +2,25 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, metric_property
+from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPropertyType, dependency, metric_property
 
 from ._keyterm_params import KeyTermSubsetParams
 
-__all__ = ["KTCER"]
+__all__ = ["KeyTermCER"]
 
 
-class KTCER_(ExampleMetric):
-    @metric_property(is_value=True)
+class KeyTermCER_(ExampleMetric):
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_char_edits(self) -> int:
         """Get the total character edits across all key term occurrences in the example."""
         return sum(ts.char_edits for ts in self.parent_metric._rkt_outcomes[self.example.index].term_outcomes)
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def ref_chars(self) -> int:
         """Get the total reference character count across all key term occurrences in the example."""
         return sum(ts.ref_chars for ts in self.parent_metric._rkt_outcomes[self.example.index].term_outcomes)
 
-    @metric_property(is_main=True)
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the example-level key term character error rate."""
         if self.ref_chars == 0:
@@ -28,8 +28,8 @@ class KTCER_(ExampleMetric):
         return self.num_char_edits / self.ref_chars
 
 
-@METRIC_REGISTRY.register("ktcer", tokenizer="key_term")
-class KTCER(Metric):
+@METRIC_REGISTRY.register("key_term_cer", tokenizer="key_term")
+class KeyTermCER(Metric):
     short_name_base = "KTCER"
     long_name_base = "Key-Term Character Error Rate"
     description = (
@@ -38,7 +38,8 @@ class KTCER(Metric):
         "characters in those key terms. Alignment is derived from error_align. Complements KTR by "
         "providing a continuous measure of transcription accuracy for domain-critical terminology."
     )
-    example_cls = KTCER_
+    example_cls = KeyTermCER_
+    _rkt_outcomes = dependency("_rkt_outcomes", forward=("vocab", "allow_subset_matches"))
 
     @dataclass
     class param_schema(KeyTermSubsetParams):
@@ -49,28 +50,17 @@ class KTCER(Metric):
             allow_subset_matches: Whether to allow subset matches.
         """
 
-    @metric_property(is_dependency=True)
-    def _rkt_outcomes(self):
-        """Get the shared _RKTOutcomes metric instance."""
-        return self.dataset.metrics._rkt_outcomes(
-            vocab=self.params.vocab,
-            allow_subset_matches=self.params.allow_subset_matches,
-            standardizer=self.standardizer,
-            tokenizer=self.tokenizer,
-            normalizer=self.normalizer,
-        )
-
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_char_edits(self) -> int:
         """Get the total character edits across all key term occurrences."""
         return sum(em.num_char_edits for em in self)
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def ref_chars(self) -> int:
         """Get the total reference character count across all key term occurrences."""
         return sum(em.ref_chars for em in self)
 
-    @metric_property(is_main=True)
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the key term character error rate."""
         if self.ref_chars == 0:

@@ -57,8 +57,8 @@ class ReportSummaryItem:
 DEFAULT_REPORT_ALIGNMENT = ReportAlignment("levenshtein")
 
 # Only core, non-domain-specific metrics are included by default. Key-term metrics
-# (e.g. "ktr", "rktr") require a dataset-specific ``vocab`` and are opt-in via the
-# ``report_metrics`` argument, e.g. ReportMetric("ktr", label="Key-Term Recall", vocab="...").
+# (e.g. "key_term_recall", "relaxed_key_term_recall") require a dataset-specific ``vocab`` and are opt-in via the
+# ``report_metrics`` argument, e.g. ReportMetric("key_term_recall", label="Key-Term Recall", vocab="...").
 DEFAULT_REPORT_METRICS = [
     ReportMetric("wer"),
     ReportMetric("cer"),
@@ -215,7 +215,7 @@ def render_report_html(
         for spec in report_summary:
             values = []
             for ds in dataset_list:
-                value = getattr(ds.metrics.summary(), spec.name)
+                value = getattr(ds.metrics.dataset_summary(), spec.name)
                 values.append(f"{value:{spec.format}}")
             label = spec.label if spec.label is not None else spec.name
             resolved_summary.append({"name": label, "values": values})
@@ -229,7 +229,7 @@ def render_report_html(
 
         resolved_summary = []
         for spec in report_summary:
-            value = getattr(ds.metrics.summary(), spec.name)
+            value = getattr(ds.metrics.dataset_summary(), spec.name)
             label = spec.label if spec.label is not None else spec.name
             resolved_summary.append({"name": label, "value": f"{value:{spec.format}}"})
 

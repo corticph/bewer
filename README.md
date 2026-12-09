@@ -2,7 +2,7 @@
 <img src="https://raw.githubusercontent.com/corticph/bewer/main/.github/assets/logo.svg" alt="BeWER" width="100%"/>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/python-%203.10%20|%203.11%20|%203.12%20|%203.13%20|%203.14-green" alt="Python Versions">
+  <img src="https://img.shields.io/badge/python-%203.11%20|%203.12%20|%203.13%20|%203.14-green" alt="Python Versions">
   <img src="https://codecov.io/gh/corticph/bewer/graph/badge.svg?token=4QBH8TD4T4" alt="Coverage" style="margin-left:5px;">
   <img src="https://img.shields.io/pypi/v/bewer" alt="PyPI">
   <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License" style="margin-left:5px;">
@@ -14,7 +14,7 @@
 
 **Bewer is an evaluation and analysis framework for automatic speech recognition in Python.** It defines a flexible approach for configuring and customizing speech recognition evaluation. The hierarchical structure, going from the dataset level down to individual tokens, makes it easy to inspect individual examples and understand evaluation results. The built-in preprocessing pipeline and metrics collection are designed to cover all conventional use cases and then some, while still being fully extensible.
 
-__Contents__ | [Installation](#installation) | [Quickstart](#quickstart) | [Core Concepts](#core-concepts) | [Metrics Catalog](#metrics-catalog) |
+__Contents__ | [Installation](#installation) | [Quickstart](#quickstart) | [Core Concepts](#core-concepts) | [Metrics Catalog](#metrics-catalog) | [Metric Presets Catalog](#metric-presets-catalog) |
 
 ## Installation
 
@@ -179,7 +179,7 @@ All metrics accept the preprocessing components `standardizer`, `tokenizer` and 
 ```python
 # Override the pipeline components a metric runs under (see Vocabularies below
 # for how to define a key-term vocabulary):
-ktf = dataset.metrics.ktf(
+ktf = dataset.metrics.key_term_fscore(
     tokenizer="key_term",
     vocab="medical",
 )
@@ -223,6 +223,15 @@ assert wer[0] is dataset[0].metrics.wer()
 assert wer.num_edits == sum(ex_wer.num_edits for ex_wer in wer)
 ```
 
+When a set of arguments applies across many metrics and the metric itself is a special case of another metric or a set of metrics, Bewer ships the arguments as a preset in [`bewer.metric_presets`](src/bewer/metric_presets.py) instead of registering dedicated variants. Splat a preset into a metric call that accepts its arguments:
+
+```python
+from bewer.metric_presets import ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS
+
+# Key-term recall on orthographically-complex terms (MRI, HbA1c, CT-scan), scored by exact surface form
+recall = dataset.metrics.key_term_recall(**ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS)
+```
+
 #### Vocabularies
 
 Key-term metrics measure performance on a pre-defined subset of terms (medical, financial, acronyms, etc.). To use them, build a [`Vocabulary`](src/bewer/key_term/vocabulary.py) and attach it to a config.
@@ -241,7 +250,7 @@ dataset.add(
 )
 
 # Compute key-term recall by referencing the vocabulary name
-ktr = dataset.metrics.ktr(vocab="medical")
+ktr = dataset.metrics.key_term_recall(vocab="medical")
 print(f"{ktr.long_name_base}: {ktr.value:.2%}")
 ```
 
@@ -287,34 +296,36 @@ assert wer is dataset.metrics.wer(normalizer="default")
 
 ## Metrics Catalog
 
-| | Type | Accessor | |
-|--------|------|----------|---:|
-| **General purpose** | | | |
-| Word Error Rate | General | `wer` | [`>`](src/bewer/metrics/general/wer.py) |
-| Character Error Rate | General | `cer` | [`>`](src/bewer/metrics/general/cer.py) |
-| Punctuation Error Rate | General | `per` | [`>`](src/bewer/metrics/general/per.py) |
-| Match Error Rate | General | `mer` | [`>`](src/bewer/metrics/general/mer.py) |
-| Word Information Preserved | General | `wip` | [`>`](src/bewer/metrics/general/wip.py) |
-| Word Information Lost | General | `wil` | [`>`](src/bewer/metrics/general/wil.py) |
-| **Hallucination metrics** | | | |
-| Insertion Rate | Hallucination | `insertion_rate` | [`>`](src/bewer/metrics/hallucination/insertion_rate.py) |
-| Example Insertion Rate | Hallucination | `example_insertion_rate` | [`>`](src/bewer/metrics/hallucination/example_insertion_rate.py) |
-| **Key-term metrics** | | | |
-| Key-Term Recall | Key-term | `ktr` | [`>`](src/bewer/metrics/key_term/ktr.py) |
-| Key-Term Precision | Key-term | `ktp` | [`>`](src/bewer/metrics/key_term/ktp.py) |
-| Key-Term F-Score | Key-term | `ktf` | [`>`](src/bewer/metrics/key_term/ktf.py) |
-| Key-Term Error Rate | Key-term | `kter` | [`>`](src/bewer/metrics/key_term/kter.py) |
-| Key-Term False-Positive Rate | Key-term | `ktfpr` | [`>`](src/bewer/metrics/key_term/ktfpr.py) |
-| Key-Term Character Error Rate | Key-term | `ktcer` | [`>`](src/bewer/metrics/key_term/ktcer.py) |
-| Relaxed Key-Term Recall | Key-term | `rktr` | [`>`](src/bewer/metrics/key_term/rktr.py) |
-| Biased Word Error Rate | Key-term | `b_wer` | [`>`](src/bewer/metrics/key_term/b_wer.py) |
-| Unbiased Word Error Rate | Key-term | `u_wer` | [`>`](src/bewer/metrics/key_term/u_wer.py) |
-| **Orthographically complex terms** | | | |
-| Orthographically Complex Term Recall | Key-term | `orthographically_complex_term_recall` | [`>`](src/bewer/metrics/key_term/orthographically_complex_term.py) |
-| Orthographically Complex Term Precision | Key-term | `orthographically_complex_term_precision` | [`>`](src/bewer/metrics/key_term/orthographically_complex_term.py) |
-| Orthographically Complex Term F-Score | Key-term | `orthographically_complex_term_fscore` | [`>`](src/bewer/metrics/key_term/orthographically_complex_term.py) |
-| **Alignments** | | | |
-| Levenshtein Alignment | Alignment | `levenshtein` | [`>`](src/bewer/metrics/alignment/levenshtein.py) |
-| Error Alignment | Alignment | `error_align` | [`>`](src/bewer/metrics/alignment/error_align.py) |
-| **Dataset statistics** | | | |
-| Dataset Summary | Summary | `summary` | [`>`](src/bewer/metrics/summary/summary.py) |
+| | Type | Accessor |
+|--------|------|----------|
+| **General purpose** | | |
+| [`>`](src/bewer/metrics/general/wer.py) Word Error Rate | General | `wer` |
+| [`>`](src/bewer/metrics/general/cer.py) Character Error Rate | General | `cer` |
+| [`>`](src/bewer/metrics/general/punctuation_error_rate.py) Punctuation Error Rate | General | `punctuation_error_rate` |
+| [`>`](src/bewer/metrics/general/mer.py) Match Error Rate | General | `mer` |
+| [`>`](src/bewer/metrics/general/wip.py) Word Information Preserved | General | `wip` |
+| [`>`](src/bewer/metrics/general/wil.py) Word Information Lost | General | `wil` |
+| **Hallucination metrics** | | |
+| [`>`](src/bewer/metrics/hallucination/insertion_rate.py) Insertion Rate | Hallucination | `insertion_rate` |
+| [`>`](src/bewer/metrics/hallucination/example_insertion_rate.py) Example Insertion Rate | Hallucination | `example_insertion_rate` |
+| **Key-term metrics** | | |
+| [`>`](src/bewer/metrics/key_term/key_term_recall.py) Key-Term Recall | Key-term | `key_term_recall` |
+| [`>`](src/bewer/metrics/key_term/key_term_precision.py) Key-Term Precision | Key-term | `key_term_precision` |
+| [`>`](src/bewer/metrics/key_term/key_term_fscore.py) Key-Term F-Score | Key-term | `key_term_fscore` |
+| [`>`](src/bewer/metrics/key_term/key_term_error_rate.py) Key-Term Error Rate | Key-term | `key_term_error_rate` |
+| [`>`](src/bewer/metrics/key_term/key_term_fpr.py) Key-Term False-Positive Rate | Key-term | `key_term_fpr` |
+| [`>`](src/bewer/metrics/key_term/key_term_cer.py) Key-Term Character Error Rate | Key-term | `key_term_cer` |
+| [`>`](src/bewer/metrics/key_term/relaxed_key_term_recall.py) Relaxed Key-Term Recall | Key-term | `relaxed_key_term_recall` |
+| [`>`](src/bewer/metrics/key_term/b_wer.py) Biased Word Error Rate | Key-term | `b_wer` |
+| [`>`](src/bewer/metrics/key_term/u_wer.py) Unbiased Word Error Rate | Key-term | `u_wer` |
+| **Alignments** | | |
+| [`>`](src/bewer/metrics/alignment/levenshtein.py) Levenshtein Alignment | Alignment | `levenshtein` |
+| [`>`](src/bewer/metrics/alignment/error_align.py) Error Alignment | Alignment | `error_align` |
+| **Dataset statistics** | | |
+| [`>`](src/bewer/metrics/summary/summary.py) Dataset Summary | Summary | `dataset_summary` |
+
+## Metric Presets Catalog
+
+| Preset | Applies to |
+|--------|------------|
+| [`>`](src/bewer/metric_presets.py) `ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS` | Key-term metrics |

@@ -2,25 +2,25 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, metric_property
+from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPropertyType, dependency, metric_property
 
 from ._keyterm_params import KeyTermSubsetParams
 
-__all__ = ["KTFPR"]
+__all__ = ["KeyTermFPR"]
 
 
-class KTFPR_(ExampleMetric):
-    @metric_property(is_value=True)
+class KeyTermFPR_(ExampleMetric):
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_fp(self) -> int:
         """Get the number of spurious key term token positions in the hypothesis text."""
         return self.parent_metric._kt_outcomes[self.example.index].num_fp
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_ref_tokens(self) -> int:
         """Get the number of reference tokens (N_R) for this example."""
         return self.parent_metric._kt_outcomes[self.example.index].num_ref_tokens
 
-    @metric_property(is_main=True)
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the example-level key term false-positive rate."""
         if self.num_ref_tokens == 0:
@@ -28,8 +28,8 @@ class KTFPR_(ExampleMetric):
         return self.num_fp / self.num_ref_tokens
 
 
-@METRIC_REGISTRY.register("ktfpr", tokenizer="key_term")
-class KTFPR(Metric):
+@METRIC_REGISTRY.register("key_term_fpr", tokenizer="key_term")
+class KeyTermFPR(Metric):
     short_name_base = "KTFPR"
     long_name_base = "Key-Term False-Positive Rate"
     description = (
@@ -39,7 +39,8 @@ class KTFPR(Metric):
         "Only defined for the partial-credit view (partial_credit=True): the exact-match view counts FP at the "
         "occurrence level, not the token-position level, so dividing by N_R has no principled interpretation."
     )
-    example_cls = KTFPR_
+    example_cls = KeyTermFPR_
+    _kt_outcomes = dependency("_kt_outcomes", forward=("vocab", "allow_subset_matches", "partial_credit"))
 
     @dataclass
     class param_schema(KeyTermSubsetParams):
@@ -63,29 +64,17 @@ class KTFPR(Metric):
                 )
             super().validate()
 
-    @metric_property(is_dependency=True)
-    def _kt_outcomes(self):
-        """Get the shared _KTOutcomes metric instance."""
-        return self.dataset.metrics._kt_outcomes(
-            vocab=self.params.vocab,
-            allow_subset_matches=self.params.allow_subset_matches,
-            partial_credit=self.params.partial_credit,
-            standardizer=self.standardizer,
-            tokenizer=self.tokenizer,
-            normalizer=self.normalizer,
-        )
-
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_fp(self) -> int:
         """Get the total number of spurious key term token positions across all hypothesis texts."""
         return sum(em.num_fp for em in self)
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_ref_tokens(self) -> int:
         """Get the total number of reference tokens (N_R) across the dataset."""
         return sum(em.num_ref_tokens for em in self)
 
-    @metric_property(is_main=True)
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the key term false-positive rate."""
         if self.num_ref_tokens == 0:

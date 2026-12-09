@@ -2,25 +2,25 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, metric_property
+from bewer.metrics.base import METRIC_REGISTRY, ExampleMetric, Metric, MetricPropertyType, dependency, metric_property
 
 from ._keyterm_params import KeyTermSubsetParams
 
-__all__ = ["KTER"]
+__all__ = ["KeyTermErrorRate"]
 
 
-class KTER_(ExampleMetric):
-    @metric_property(is_value=True)
+class KeyTermErrorRate_(ExampleMetric):
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_errors(self) -> int:
         """Get the number of key terms incorrectly transcribed in the hypothesis text."""
         return self.parent_metric._kt_outcomes[self.example.index].num_fn
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_key_terms(self) -> int:
         """Get the number of key terms in the reference text."""
         return self.parent_metric._kt_outcomes[self.example.index].num_ref_terms
 
-    @metric_property(is_main=True)
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the example-level key term error rate."""
         outcomes = self.parent_metric._kt_outcomes[self.example.index]
@@ -30,8 +30,8 @@ class KTER_(ExampleMetric):
         return outcomes.num_fn / denom
 
 
-@METRIC_REGISTRY.register("kter", tokenizer="key_term")
-class KTER(Metric):
+@METRIC_REGISTRY.register("key_term_error_rate", tokenizer="key_term")
+class KeyTermErrorRate(Metric):
     short_name_base = "KTER"
     long_name_base = "Key-Term Error Rate"
     description = (
@@ -43,7 +43,8 @@ class KTER(Metric):
         "key term spans; the denominator equals the total number of reference term token positions. "
         "KTER is the complement of KTR: KTER = 1 - KTR."
     )
-    example_cls = KTER_
+    example_cls = KeyTermErrorRate_
+    _kt_outcomes = dependency("_kt_outcomes", forward=("vocab", "allow_subset_matches", "partial_credit"))
 
     @dataclass
     class param_schema(KeyTermSubsetParams):
@@ -60,29 +61,17 @@ class KTER(Metric):
 
         partial_credit: bool = False
 
-    @metric_property(is_dependency=True)
-    def _kt_outcomes(self):
-        """Get the shared _KTOutcomes metric instance."""
-        return self.dataset.metrics._kt_outcomes(
-            vocab=self.params.vocab,
-            allow_subset_matches=self.params.allow_subset_matches,
-            partial_credit=self.params.partial_credit,
-            standardizer=self.standardizer,
-            tokenizer=self.tokenizer,
-            normalizer=self.normalizer,
-        )
-
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_errors(self) -> int:
         """Get the number of key terms incorrectly transcribed in the hypothesis texts."""
         return self._kt_outcomes.num_fn
 
-    @metric_property(is_value=True)
+    @metric_property(type=MetricPropertyType.VALUE)
     def num_key_terms(self) -> int:
         """Get the number of key terms in the reference texts."""
         return self._kt_outcomes.num_ref_terms
 
-    @metric_property(is_main=True)
+    @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
         """Get the key term error rate."""
         denom = self._kt_outcomes.num_tp + self._kt_outcomes.num_fn

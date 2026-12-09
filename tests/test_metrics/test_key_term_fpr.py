@@ -1,9 +1,9 @@
-"""Tests for bewer.metrics.ktfpr module."""
+"""Tests for bewer.metrics.key_term.key_term_fpr module."""
 
 import pytest
 
 from bewer import Dataset, Vocabulary, get_config
-from bewer.metrics.key_term.ktfpr import KTFPR
+from bewer.metrics.key_term.key_term_fpr import KeyTermFPR
 
 
 def _dataset(ref: str, hyp: str, terms: list[str], name: str = "vocab") -> Dataset:
@@ -13,47 +13,47 @@ def _dataset(ref: str, hyp: str, terms: list[str], name: str = "vocab") -> Datas
     return dataset
 
 
-class TestKTFPRValidation:
+class TestKeyTermFPRValidation:
     """KTFPR is only defined for partial_credit=True."""
 
     def test_partial_credit_false_raises(self):
         ds = _dataset("the fox jumps", "the fox jumps", ["fox"])
         with pytest.raises(ValueError, match="partial_credit=True"):
-            ds.metrics.ktfpr(vocab="vocab", partial_credit=False).value
+            ds.metrics.key_term_fpr(vocab="vocab", partial_credit=False).value
 
     def test_unknown_vocab_raises(self):
         ds = Dataset()
         ds.add(ref="hello", hyp="hello")
         with pytest.raises(ValueError, match="not found in dataset config vocabularies"):
-            ds.metrics.ktfpr(vocab="missing").value
+            ds.metrics.key_term_fpr(vocab="missing").value
 
     def test_default_partial_credit_is_true(self):
         ds = _dataset("the fox jumps", "the fox jumps", ["fox"])
         # should not raise
-        assert ds.metrics.ktfpr(vocab="vocab").value == pytest.approx(0.0)
+        assert ds.metrics.key_term_fpr(vocab="vocab").value == pytest.approx(0.0)
 
 
-class TestKTFPRNoFalsePositives:
+class TestKeyTermFPRNoFalsePositives:
     """FPR is 0 when the hypothesis contains no spurious key term detections."""
 
     def test_correct_transcription(self):
         ds = _dataset("the fox jumps", "the fox jumps", ["fox"])
-        assert ds.metrics.ktfpr(vocab="vocab").value == pytest.approx(0.0)
+        assert ds.metrics.key_term_fpr(vocab="vocab").value == pytest.approx(0.0)
 
     def test_fn_only_no_fp(self):
         # key term missed entirely — FP=0, FPR=0
         ds = _dataset("the fox jumps", "the dog jumps", ["fox"])
-        assert ds.metrics.ktfpr(vocab="vocab").value == pytest.approx(0.0)
+        assert ds.metrics.key_term_fpr(vocab="vocab").value == pytest.approx(0.0)
 
 
-class TestKTFPRWithFalsePositives:
+class TestKeyTermFPRWithFalsePositives:
     """FPR > 0 when hypothesis inserts spurious key term tokens."""
 
     def test_single_token_insertion(self):
         # ref="the jumps" (2 tokens), hyp="the fox jumps" — fox inserted
         # FP=1, N_R=2 → FPR=0.5
         ds = _dataset("the jumps", "the fox jumps", ["fox"])
-        fpr = ds.metrics.ktfpr(vocab="vocab")
+        fpr = ds.metrics.key_term_fpr(vocab="vocab")
         assert fpr.num_fp == 1
         assert fpr.num_ref_tokens == 2
         assert fpr.value == pytest.approx(0.5)
@@ -62,7 +62,7 @@ class TestKTFPRWithFalsePositives:
         # ref="the levels" (2 tokens), hyp="the blood sugar levels" — 2-token term inserted
         # partial-credit FP=2, N_R=2 → FPR=1.0
         ds = _dataset("the levels", "the blood sugar levels", ["blood sugar"])
-        fpr = ds.metrics.ktfpr(vocab="vocab")
+        fpr = ds.metrics.key_term_fpr(vocab="vocab")
         assert fpr.num_fp == 2
         assert fpr.num_ref_tokens == 2
         assert fpr.value == pytest.approx(1.0)
@@ -71,16 +71,16 @@ class TestKTFPRWithFalsePositives:
         # Only mismatched hyp positions count as FP.
         # ref="the fox jumps", hyp="the fox fox jumps" — second fox is an insertion → FP=1
         ds = _dataset("the fox jumps", "the fox fox jumps", ["fox"])
-        fpr = ds.metrics.ktfpr(vocab="vocab")
+        fpr = ds.metrics.key_term_fpr(vocab="vocab")
         assert fpr.num_fp == 1
 
 
-class TestKTFPRNumRefTokens:
+class TestKeyTermFPRNumRefTokens:
     """num_ref_tokens equals the reference token count, vocabulary-independent."""
 
     def test_ref_token_count(self):
         ds = _dataset("the quick brown fox jumps", "the quick brown fox jumps", ["fox"])
-        assert ds.metrics.ktfpr(vocab="vocab").num_ref_tokens == 5
+        assert ds.metrics.key_term_fpr(vocab="vocab").num_ref_tokens == 5
 
     def test_ref_token_count_independent_of_vocab(self):
         config = (
@@ -91,10 +91,10 @@ class TestKTFPRNumRefTokens:
         )
         ds = Dataset(config=config)
         ds.add(ref="the quick brown fox jumps", hyp="the quick brown fox jumps")
-        assert ds.metrics.ktfpr(vocab="v1").num_ref_tokens == ds.metrics.ktfpr(vocab="v2").num_ref_tokens
+        assert ds.metrics.key_term_fpr(vocab="v1").num_ref_tokens == ds.metrics.key_term_fpr(vocab="v2").num_ref_tokens
 
 
-class TestKTFPRDatasetLevel:
+class TestKeyTermFPRDatasetLevel:
     """Dataset-level FPR aggregates across examples."""
 
     def test_dataset_aggregation(self):
@@ -102,7 +102,7 @@ class TestKTFPRDatasetLevel:
         ds = Dataset(config=config)
         ds.add(ref="the jumps", hyp="the fox jumps")  # FP=1, N_R=2
         ds.add(ref="the run", hyp="the run")  # FP=0, N_R=2
-        fpr = ds.metrics.ktfpr(vocab="v")
+        fpr = ds.metrics.key_term_fpr(vocab="v")
         assert fpr.num_fp == 1
         assert fpr.num_ref_tokens == 4
         assert fpr.value == pytest.approx(0.25)
@@ -111,39 +111,39 @@ class TestKTFPRDatasetLevel:
         config = get_config("base").clone().add_vocabulary(Vocabulary(name="v", terms=["fox"]))
         ds = Dataset(config=config)
         ds.add(ref="", hyp="")
-        assert ds.metrics.ktfpr(vocab="v").value == pytest.approx(0.0)
+        assert ds.metrics.key_term_fpr(vocab="v").value == pytest.approx(0.0)
 
 
-class TestKTFPRExampleLevel:
-    """Example-level KTFPR_ properties."""
+class TestKeyTermFPRExampleLevel:
+    """Example-level KeyTermFPR_ properties."""
 
     def test_example_num_fp(self):
         ds = _dataset("the jumps", "the fox jumps", ["fox"])
-        assert ds[0].metrics.ktfpr(vocab="vocab").num_fp == 1
+        assert ds[0].metrics.key_term_fpr(vocab="vocab").num_fp == 1
 
     def test_example_num_ref_tokens(self):
         ds = _dataset("the jumps", "the fox jumps", ["fox"])
-        assert ds[0].metrics.ktfpr(vocab="vocab").num_ref_tokens == 2
+        assert ds[0].metrics.key_term_fpr(vocab="vocab").num_ref_tokens == 2
 
     def test_example_value(self):
         ds = _dataset("the jumps", "the fox jumps", ["fox"])
-        assert ds[0].metrics.ktfpr(vocab="vocab").value == pytest.approx(0.5)
+        assert ds[0].metrics.key_term_fpr(vocab="vocab").value == pytest.approx(0.5)
 
 
-class TestKTFPRSharing:
+class TestKeyTermFPRSharing:
     """KTFPR shares its _KTOutcomes instance with KTR/KTP/KTF when params match."""
 
     def test_ktfpr_shares_kt_outcomes_with_ktr(self):
         ds = _dataset("the fox jumps", "the fox jumps", ["fox"])
-        ktfpr = ds.metrics.ktfpr(vocab="vocab")
-        ktr = ds.metrics.ktr(vocab="vocab", partial_credit=True)
-        assert ktfpr._kt_outcomes is ktr._kt_outcomes
+        key_term_fpr = ds.metrics.key_term_fpr(vocab="vocab")
+        key_term_recall = ds.metrics.key_term_recall(vocab="vocab", partial_credit=True)
+        assert key_term_fpr._kt_outcomes is key_term_recall._kt_outcomes
 
 
-class TestKTFPRRegistered:
-    """KTFPR is registered in the metric registry."""
+class TestKeyTermFPRRegistered:
+    """KeyTermFPR is registered in the metric registry."""
 
     def test_ktfpr_accessible_via_metrics_accessor(self):
         ds = _dataset("the fox jumps", "the fox jumps", ["fox"])
-        result = ds.metrics.ktfpr(vocab="vocab")
-        assert isinstance(result, KTFPR)
+        result = ds.metrics.key_term_fpr(vocab="vocab")
+        assert isinstance(result, KeyTermFPR)

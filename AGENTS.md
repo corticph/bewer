@@ -79,13 +79,22 @@ poetry run twine check dist/*  # Validate built packages
 - Automatic caching to avoid recomputation
 - Supports both dataset-level and example-level metrics
 
+**Declaring metric properties and dependencies** (`src/bewer/metrics/base.py`)
+- `@metric_property(type=...)` takes a `MetricPropertyType` (a `StrEnum`) member or its string value: `"value"`, `"main"` (also a value), `"dependency"` or `"alignment"` (a dependency on an alignment metric). `.is_value` and `.is_dependency` on the member hold these "also a" rules. Without `type` it is an internal cached property.
+- Declare dependencies with `dependency()`, not as a decorator; `@dependency(...)` over a function raises `TypeError`. The borrowed metric always runs with the owner's pipeline:
+  - `dependency("wip")`: `target` is the registry name of the one metric to borrow.
+  - `dependency(selected_by="alignment", type="alignment")`: the value of the owner's `alignment` param is the registry name. The param must be typed `Literal[...]`; its values are the possible targets.
+  - `forward=("vocab", ...)`: owner params passed to the target under the same names.
+- `Metric.dependencies()` returns a mapping from dependency attribute name to its `DependencyEdge` (`type` and possible `targets`) without building anything. The graph is checked once per class on first construction: unregistered targets, unknown forwarded params and cycles raise `ValueError`.
+- A dependency that needs custom logic keeps the function form, `@metric_property(type="dependency", targets=(...))`; without `targets` it is skipped by the graph check.
+
 **Built-in Metrics** (`src/bewer/metrics/`)
-- `general/`: WER (`wer.py`), CER (`cer.py`), PER (`per.py`), MER (`mer.py`), WIP (`wip.py`), WIL (`wil.py`)
+- `general/`: WER (`wer.py`), CER (`cer.py`), PER (`punctuation_error_rate.py`), MER (`mer.py`), WIP (`wip.py`), WIL (`wil.py`)
 - `alignment/`: Levenshtein distance (`levenshtein.py`), error alignment (`error_align.py`, uses external error-align package)
-- `key_term/`: Key term recall/precision/F-score/CER/etc. (`ktr.py`, `ktp.py`, `ktf.py`, `ktfpr.py`, `ktcer.py`, `rktr.py`, `kter.py`); B-WER (`b_wer.py`) and U-WER (`u_wer.py`) — WER on words in/out of a `Vocabulary` (Le et al., 2021 contextual-biasing protocol), both delegating to the shared hidden `_bu_wer_outcomes` (`_bu_wer_outcomes.py`); shared outcomes (`_kt_outcomes.py`, `_rkt_outcomes.py`); orthographically-complex term metrics (`orthographically_complex_term.py`)
+- `key_term/`: Key term recall/precision/F-score/CER/etc. (`key_term_recall.py`, `key_term_precision.py`, `key_term_fscore.py`, `key_term_fpr.py`, `key_term_cer.py`, `relaxed_key_term_recall.py`, `key_term_error_rate.py`); B-WER (`b_wer.py`) and U-WER (`u_wer.py`) — WER on words in/out of a `Vocabulary` (Le et al., 2021 contextual-biasing protocol), both delegating to the shared hidden `_bu_wer_outcomes` (`_bu_wer_outcomes.py`); shared outcomes (`_kt_outcomes.py`, `_rkt_outcomes.py`)
 - `hallucination/`: Insertion rate (`insertion_rate.py`) — counts insertions in contiguous runs of length >= `min_run_length` (default 1), normalized by reference token count. `min_run_length>=2` counts only burst runs (hallucination signal). `alignment` parameter selects backend (`'levenshtein'` or `'error_align'`). Example insertion rate (`example_insertion_rate.py`) — per-example variant.
 - `summary/`: Summary metric (`summary.py`)
-- Orthographically-complex term metrics register KTR/KTP/KTF/KTFPR with a different tokenizer (`orthographically_complex_term`, no hyphen split), `cased` normalizer (no lowercasing), and an `orthographically_complex_terms` vocabulary auto-extracted from references and hypotheses (acronyms, alphanumerics, hyphen compounds; e.g. `MRI`, `HbA1c`, `CT-scan`), defined in the base config.
+- Orthographically-complex term metrics are not registered as dedicated metrics: run any key-term metric on them by splatting the `ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS` preset from `bewer.metric_presets` into the factory call (e.g. `dataset.metrics.key_term_recall(**ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS)`). The preset carries the `orthographically_complex_terms` vocabulary, auto-extracted from references and hypotheses (acronyms, alphanumerics, hyphen compounds; e.g. `MRI`, `HbA1c`, `CT-scan`), the `orthographically_complex_term` tokenizer (no hyphen split) and the `cased` normalizer (no lowercasing), all defined in the base config.
 
 ### Key Term Package (`src/bewer/key_term/`)
 
@@ -95,7 +104,7 @@ Groups all key-term machinery:
 - **`trie.py`**: `KeyTermTrie` — the Aho-Corasick matching engine. `build_matcher` produces one; `find_matches(text)` returns `KeyTermMatch` objects.
 - **`vocabulary.py`**: `Vocabulary` — a named collection of key terms (static lists, files, extractor functions). `ExtractorFn` protocol, `VocabularyFrozenError`, `VocabularyExtractorError`.
 - **`regex_extractor.py`**: `RegexExtractor` — generic base that full-matches each reference token against a compiled pattern. Subclass it (override `default_pattern`) or instantiate with a `pattern` to define a new regex-based term family. Its matching primitive `match_token_regex` returns unit token slices.
-- **`orthographically_complex_term_extractor.py`**: `OrthographicallyComplexTermExtractor` — a `RegexExtractor` with `ORTHOGRAPHICALLY_COMPLEX_TERM_DEFAULT_PATTERN`, backing the orthographically-complex term metrics. Expects the `orthographically_complex_term` tokenizer (no hyphen split) so `CT-scan` is a single token.
+- **`orthographically_complex_term_extractor.py`**: `OrthographicallyComplexTermExtractor` — a `RegexExtractor` with `ORTHOGRAPHICALLY_COMPLEX_TERM_DEFAULT_PATTERN`, backing the `orthographically_complex_terms` vocabulary in the base config. Expects the `orthographically_complex_term` tokenizer (no hyphen split) so `CT-scan` is a single token.
 - Exposed at the package top level as `bewer.key_term`.
 
 ### Alignment System (`src/bewer/alignment/`)
@@ -177,7 +186,7 @@ config = BewerConfig(
 **Build System**:
 - Uses both Poetry (development) and Hatch (packaging)
 - Version managed by hatch-vcs from git tags
-- Supports Python 3.10-3.14
+- Supports Python 3.11-3.14
 
 ## Important Notes
 
@@ -187,6 +196,15 @@ config = BewerConfig(
   reference-side counts (the old KeyTermNotFoundWarning no longer exists)
 - The project uses semantic versioning via git tags (hatch-vcs)
 - Pre-commit hooks include poetry-lock which auto-updates on pyproject.toml changes
+
+## Commit Messages
+
+Commit messages and PR titles must follow the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) specification (e.g., `feat: add Spanish config`, `fix(scope): resolve tokenizer bug`, `feat!:` for breaking changes).
+
+- PRs are squash-merged, so the PR title becomes the commit message on `main`; give PRs conventional titles.
+- The commitizen commit-msg pre-commit hook checks local commits, and the Commit Check workflow validates PR titles in CI.
+- Use `--no-verify` to bypass the local hook for work-in-progress commits, then rebase them into conventional commits before opening a PR.
+- Version bumps remain driven by the PR version labels (see below), not by commit types.
 
 ## Versioning & Releases
 
