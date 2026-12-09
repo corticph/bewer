@@ -1,0 +1,31 @@
+name: Commit Check
+
+permissions: {}
+
+concurrency:
+  # Overwrite previous commit check action if new triggered (one run per PR, cancel on new run)
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+
+jobs:
+  check_conventional_commits:
+    name: Ensure conventional commit title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the PR title against the Conventional Commits specification
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pipx install "commitizen==4.20.1"
+          # --allowed-prefixes with no values disables commitizen's git-generated prefix
+          # exemptions (Merge, Revert, fixup!, ...): PR titles must fully match the schema,
+          # since they become the squash commit message on main.
+          cz check --allowed-prefixes --message "$PR_TITLE"
