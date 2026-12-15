@@ -554,48 +554,48 @@ files = [
 
 [[package]]
 name = "error-align"
-version = "0.1.0b10"
+version = "0.1.0b11"
 description = "Text-to-text alignment algorithm for speech recognition error analysis."
 optional = false
 python-versions = "<3.15,>=3.10"
 groups = ["main"]
 files = [
-    {file = "error_align-0.1.0b10-cp310-cp310-macosx_10_9_universal2.whl", hash = "sha256:ccb9f00cc9a2dd8d49a17486e862fe1852d0c533828a461745349f090621bd16"},
-    {file = "error_align-0.1.0b10-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:15b1f3ce3fda84fb1f5fad4bba9b09192d19841d505887e848f7bbf9f0dda0fb"},
-    {file = "error_align-0.1.0b10-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:6c0613d5391081488cdf41f8ebcaa7b2a54e9308715add08614b567ea91f222a"},
-    {file = "error_align-0.1.0b10-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:c76cd186fccc3b73ad58c5a5769f21e4aded1536ade0a6e5a69a868f90eb752a"},
-    {file = "error_align-0.1.0b10-cp310-cp310-musllinux_1_2_x86_64.whl", hash = "sha256:935266040bb52013fc85002e2378e444eddfc72b6e0bda307d77d1fb985b4c7c"},
-    {file = "error_align-0.1.0b10-cp310-cp310-win32.whl", hash = "sha256:f6697aadea0d163148e9e6b2c2039742f06411e33ff94194b59a9c38dfface73"},
-    {file = "error_align-0.1.0b10-cp310-cp310-win_amd64.whl", hash = "sha256:58d80bdf88389f9678f303d0ca9215af22ea13b410cf1bbdba74eb4a53cb2be0"},
-    {file = "error_align-0.1.0b10-cp311-cp311-macosx_10_9_universal2.whl", hash = "sha256:25da4b7cdf50e88eb5a1b006e7beaf87408e0b57f37d5844b4112587a4b85e4d"},
-    {file = "error_align-0.1.0b10-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:3c450c42feb3c25c023911c5c0b8ca97e0b39205a4a614e9383f1ede0c09c076"},
-    {file = "error_align-0.1.0b10-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:ad3c0805597226538c678f2cc94d2884b2ebdea58308e5a327de919ab756fb48"},
-    {file = "error_align-0.1.0b10-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:dad456069eb9c7b4443666cdb086dd7231f5f18946a1510ba43a11c854735374"},
-    {file = "error_align-0.1.0b10-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:8100ef9ff5392b4b47f2358becc5a91554772615b412c6debdf38ef4ff257491"},
-    {file = "error_align-0.1.0b10-cp311-cp311-win32.whl", hash = "sha256:64c242e4a6037e235f907e245051f214c814ec1e0205d6be8ff588dd4b33e0d6"},
-    {file = "error_align-0.1.0b10-cp311-cp311-win_amd64.whl", hash = "sha256:29fa9dc196dbe11d7bce6e73deb2500fd5f381b9632bfbdf8a4462c20dbbc57c"},
-    {file = "error_align-0.1.0b10-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:09648f2aaadd2e531f7ce5af0277c374884bb38c1f30befc45872f080a6e47d0"},
-    {file = "error_align-0.1.0b10-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:fc043b02f07d0d65effc1c08cc9f67543d9cc09458a89f30fa735f7b54f9313e"},
-    {file = "error_align-0.1.0b10-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:d3c6c2eb2170128a010d62dfc39d9f035433b75ec808a69dc35da9a02806257d"},
-    {file = "error_align-0.1.0b10-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:cea02d26449c407e806dc849d9843d573245587255ab0cea2d744bae39347abd"},
-    {file = "error_align-0.1.0b10-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:45b6f645d61ca263ad366af2926bf8e3d12f63473f42a991ab1b743dc5fc5fce"},
-    {file = "error_align-0.1.0b10-cp312-cp312-win32.whl", hash = "sha256:7830dd5b40a949ae3924a05e1e50def32f322c513489fbcd1555de2351a06314"},
-    {file = "error_align-0.1.0b10-cp312-cp312-win_amd64.whl", hash = "sha256:ba122b88b02f94bfdf7327eef9bc311168536566601105bbb4d8283b4961fa34"},
-    {file = "error_align-0.1.0b10-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:1b2bc777f037980ebc689a038c9f0fd734ab95db9574ec0dae51bb7a565c4fc5"},
-    {file = "error_align-0.1.0b10-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:48a05a6e498d98e11c8560effc09285782ad329dd6562fd104e42b7c574b1ec9"},
-    {file = "error_align-0.1.0b10-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:275dae552b16909e50f128ccd1f59aa9b9df1ee45093862a0d35d0005885fbdb"},
-    {file = "error_align-0.1.0b10-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:2ad89e2bd911155d81eaf7f79d66044e77533f8c956e5d4edfb44ac81e4d23aa"},
-    {file = "error_align-0.1.0b10-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:aaf96c04018b60482f849d30ca057fc6498269325079e500d6ce79a9ee04593d"},
-    {file = "error_align-0.1.0b10-cp313-cp313-win32.whl", hash = "sha256:71dac792d3208dc7c8b51b9303db06b4240cf2c0bb203eedbb10f4a9ab187026"},
-    {file = "error_align-0.1.0b10-cp313-cp313-win_amd64.whl", hash = "sha256:2dd736699d4d008fed929393bb893339459d3ba5fcd1a3548863cb2d47a83a26"},
-    {file = "error_align-0.1.0b10-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:0a1b945e0b2e63a650e0c26be592e0d4356f7cc4d6d42734902a8dfe19ae521d"},
-    {file = "error_align-0.1.0b10-cp314-cp314-macosx_10_15_x86_64.whl", hash = "sha256:1f2df237a218e569e04266276d9f8a16b902e4e8f09afc18e3165ebab06c00f5"},
-    {file = "error_align-0.1.0b10-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:42d723d3f8def16744ae4a22c1903373986609d888d52fc9a4ad461173a59337"},
-    {file = "error_align-0.1.0b10-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:e24190e05d31500719410638b2278ffd0cd28f74293a5ba0d69213b924c4afc4"},
-    {file = "error_align-0.1.0b10-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:7c2a340c72e496bb2291abc241e8b4ccdf4b095edf595d9e2a89c9b5a09efbf1"},
-    {file = "error_align-0.1.0b10-cp314-cp314-win32.whl", hash = "sha256:9334f7d33b888ff78144b180e061a41ee4a351b321ac7388d2ef648dc7b5792e"},
-    {file = "error_align-0.1.0b10-cp314-cp314-win_amd64.whl", hash = "sha256:83c9782a7bed31fdd415869e8828dc7ff3c5f5c2d955a496cb43cc827fb21abf"},
-    {file = "error_align-0.1.0b10.tar.gz", hash = "sha256:78bf9c49b9a8b20a7bba02203e55679dead0cec3c186f1eabe3c72be09a30032"},
+    {file = "error_align-0.1.0b11-cp310-cp310-macosx_10_9_universal2.whl", hash = "sha256:a27a5ffc645dd786c3ae5a45c211f139e4cc815df7e822061f4894d228f2a8d1"},
+    {file = "error_align-0.1.0b11-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:f1d844b295baff0c705305e5099e1533313b1292e9d7be80e912a64ab87ba9e5"},
+    {file = "error_align-0.1.0b11-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:54d107e514f995b6ac3879937eeb800e9a1bc8e5408d097b9be69d038f82b80a"},
+    {file = "error_align-0.1.0b11-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:19b2b1870a1e17387ba46ec30ccacf7b4e7bb08792b60df6364cfbe8d5e39afd"},
+    {file = "error_align-0.1.0b11-cp310-cp310-musllinux_1_2_x86_64.whl", hash = "sha256:91931f3a7cbc976b5a2426db322180eb30263e99190e9492a40e45bf9964eb58"},
+    {file = "error_align-0.1.0b11-cp310-cp310-win32.whl", hash = "sha256:5b0be5d63c55f587d71bfe6593f7dd2363f585774832c693721b6f47c470a687"},
+    {file = "error_align-0.1.0b11-cp310-cp310-win_amd64.whl", hash = "sha256:a53e9ebe058b5b980f0ed62a85ee4c39746982487a550f467f1f625561895864"},
+    {file = "error_align-0.1.0b11-cp311-cp311-macosx_10_9_universal2.whl", hash = "sha256:ccb425c065079057807b997c84bf68767f8fd23573cdf4faa5fbe08e19c93b77"},
+    {file = "error_align-0.1.0b11-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:21d61c6e06084c4ec40c8a4f4f733cddca4060fecef47beb1dfcdd03155649d2"},
+    {file = "error_align-0.1.0b11-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:8e6cffd7232208b3021fd8e927ec819f2d7258a2e0af5d9acd751c840132ccba"},
+    {file = "error_align-0.1.0b11-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:85ed2a9d332df2b247c3db070cf6ad1cec9cdef2593b2f76a0730dda853c5a76"},
+    {file = "error_align-0.1.0b11-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:28dde8726f705107ce309317ca5a71f23024dea4ad259928d50e86efce06178a"},
+    {file = "error_align-0.1.0b11-cp311-cp311-win32.whl", hash = "sha256:abb4faf6681dcda9ef7a08511b502ddd7dc3486b410000c8f99e6e881dc3c036"},
+    {file = "error_align-0.1.0b11-cp311-cp311-win_amd64.whl", hash = "sha256:7fb706f782da30cfbbe58c99563cb0f298e319f2e776851ce414ee2ace15e030"},
+    {file = "error_align-0.1.0b11-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:36bf2820cca12bc32ce9104cb2706db0b094724a0d774693e145b9f1bc1e5cc8"},
+    {file = "error_align-0.1.0b11-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:950df2818ea80ed8a2d3fb5c310c29c87a5f845e4f7f2309009a8301366ee2e2"},
+    {file = "error_align-0.1.0b11-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:65963054c7622f842a18db55637eb2c714adcfbfaa097e4eaa808c559259077a"},
+    {file = "error_align-0.1.0b11-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:1f0a5094c4e5cededb088995a0331df5ec0d8c7a90799c7089bb5daa76d8031a"},
+    {file = "error_align-0.1.0b11-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:5bf7a7db67bb98f7128bce17e46727b814b3b8a3be07dfd2e09c4448a39ebe90"},
+    {file = "error_align-0.1.0b11-cp312-cp312-win32.whl", hash = "sha256:77c7a385bdafe7739c4dee91a8d9f2b95eabb869a7e6689785651f494a73b479"},
+    {file = "error_align-0.1.0b11-cp312-cp312-win_amd64.whl", hash = "sha256:c67fe20f3a6c4d237c0881f29132d99cdeab093e30e011aa0c4f45a1393fed0d"},
+    {file = "error_align-0.1.0b11-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:cfa8e75999ab70bb79b8b79129c86ba3d621df0fadb23109ea43d50b0a9934fc"},
+    {file = "error_align-0.1.0b11-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:87b3f74e0034f3a56cfab71ab5512ba95b35fb64123162f3946931e50abbdd37"},
+    {file = "error_align-0.1.0b11-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:1587de6506ccdb40b76476f37fb9e88cf8069442535d2f0130597ead80ec876c"},
+    {file = "error_align-0.1.0b11-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:b89cb5ead7b90c0021e4d8599e13f5e5ecebafa353f5d94d5830f4a8fb1f6068"},
+    {file = "error_align-0.1.0b11-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:94a65634056353ae2b85c14a08565b91cc1f2ea77c5f9baf0c632daafce23d35"},
+    {file = "error_align-0.1.0b11-cp313-cp313-win32.whl", hash = "sha256:b860669512b2ae2292561dda887282a5a3a3276e176f76aeb2b7fe04b16cb93b"},
+    {file = "error_align-0.1.0b11-cp313-cp313-win_amd64.whl", hash = "sha256:0a4bb1507805d96132fcbee0084d6c80b8306f8740903611e3db57b39c574072"},
+    {file = "error_align-0.1.0b11-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:ab35ae4f0d4b75a5ecc0bc7bfc9ea0f3d44bc78e071b7a150c38ddb592002f20"},
+    {file = "error_align-0.1.0b11-cp314-cp314-macosx_10_15_x86_64.whl", hash = "sha256:90f54c319cea5f310c18968ad5d5363217e9810d6a5c8c3fd6106104602907af"},
+    {file = "error_align-0.1.0b11-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:5c535b7a48a75134483e99ca9dcb68fde29423db8787a2a30f79df8004463b2a"},
+    {file = "error_align-0.1.0b11-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:058ff32928f30c98eb26ce0bfc76aee6d716de408fe2ac2c9a023dd5a0f2faf2"},
+    {file = "error_align-0.1.0b11-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:a7c4c7528395234a3bd75005c050dc48b27f31695e4a09a18e3e6cddf866ad9b"},
+    {file = "error_align-0.1.0b11-cp314-cp314-win32.whl", hash = "sha256:9ce3d828cd9b13ae77618aa5d05713ca14ce3522814dc67aa598d78a65239721"},
+    {file = "error_align-0.1.0b11-cp314-cp314-win_amd64.whl", hash = "sha256:2b4bc30a345e472989be997b5788b30c211144165134166ce7780f2e41d552f1"},
+    {file = "error_align-0.1.0b11.tar.gz", hash = "sha256:6e12941dc50bfe9a5d3edee226a431aa9bfc07f9ca53eb3903aab7ca1cdbb796"},
 ]
 
 [package.dependencies]
@@ -2343,4 +2343,4 @@ type = ["pytest-mypy"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.15"
-content-hash = "700072c2c31aa38eef511095924656cb60cc9bdf150194b6cc43bcffbad59710"
+content-hash = "d6a0f9abfe8d9761414de0f209181917452dca7bf140c0ddad1748ecb22ff341"
