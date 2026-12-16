@@ -28,12 +28,29 @@ datasets:
       - {name: wer,         values: [value, num_edits, ref_length]}
       - {name: cer,         values: [value, num_edits, ref_length]}
       - {name: levenshtein, values: [num_substitutions, num_insertions, num_deletions, num_matches]}
+      - {name: mer,         values: [value, num_edits, num_matches]}
+      - {name: wip,         values: [value, num_matches, ref_length, hyp_length]}
+      - {name: wil,         values: [value]}
+      # punctuation_error_rate is not tracked here: the Parakeet-CTC hyps carry no
+      # punctuation, so it saturates at 1.0 (tracked on the CV datasets instead).
       - {name: key_term_recall,   params: {vocab: oracle}, values: [value, num_matches, num_ref_terms]}
       - {name: key_term_precision,   params: {vocab: oracle}, values: [value]}
       - {name: key_term_fscore,   params: {vocab: oracle}, values: [value]}
       - {name: key_term_error_rate,  params: {vocab: oracle}, values: [value]}
       - {name: key_term_cer, params: {vocab: oracle}, values: [value, num_char_edits, ref_chars]}
       - {name: relaxed_key_term_recall,  params: {vocab: oracle, threshold: 0.5}, values: [value, num_relaxed_matches, num_ref_terms]}
+      - {name: key_term_fpr, params: {vocab: oracle}, values: [value, num_fp]}
+      # Vocabulary-biased WER split (Le et al., 2021): WER restricted to words in/out of
+      # the oracle vocabulary. Biased+unbiased edits and ref tokens each sum to the
+      # plain wer totals, cross-checking the split logic.
+      - {name: b_wer, params: {vocab: oracle}, values: [value, num_biased_edits, num_biased_ref_tokens]}
+      - {name: u_wer, params: {vocab: oracle}, values: [value, num_unbiased_edits, num_unbiased_ref_tokens]}
+      # Hallucination signals, tracked on long-form only (the CV datasets are short
+      # single utterances). min_run_length: 2 isolates burst insertions — the actual
+      # hallucination signature; the default entry guards the token-level rate.
+      - {name: insertion_rate, values: [value, num_insertions]}
+      - {name: insertion_rate, params: {min_run_length: 2}, values: [value, num_insertions]}
+      - {name: example_insertion_rate, values: [value, num_examples_with_insertions]}
 
   - name: common_voice_de
     path: regression/datasets/common_voice_de/data.jsonl
@@ -42,6 +59,10 @@ datasets:
       - {name: wer,         values: [value, num_edits, ref_length]}
       - {name: cer,         values: [value, num_edits, ref_length]}
       - {name: levenshtein, values: [num_substitutions, num_insertions, num_deletions, num_matches]}
+      - {name: mer,         values: [value, num_edits, num_matches]}
+      - {name: wip,         values: [value, num_matches, ref_length, hyp_length]}
+      - {name: wil,         values: [value]}
+      - {name: punctuation_error_rate, values: [value, num_edits, num_correct]}
 
   - name: common_voice_fr
     path: regression/datasets/common_voice_fr/data.jsonl
