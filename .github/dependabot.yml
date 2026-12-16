@@ -9,7 +9,7 @@ version: 2
 
 updates:
   # Python dependencies in pyproject.toml and poetry.lock (Poetry v2, PEP 621).
-  - package-ecosystem: "poetry"
+  - package-ecosystem: "pip"
     directory: "/"
     schedule:
       interval: "weekly"
