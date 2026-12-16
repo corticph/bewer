@@ -1,0 +1,39 @@
+# Dependabot version updates.
+# Options reference: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+#
+# PR titles are made Conventional Commits via the commit-message prefixes, so they pass the
+# Commit Check workflow (PR titles become the squash commit on main). The "patch" version
+# label satisfies the Label Check workflow; re-label a PR to minor/major when the bump
+# warrants a bigger release.
+version: 2
+
+updates:
+  # Python dependencies in pyproject.toml and poetry.lock (Poetry v2, PEP 621).
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build" # e.g. "build: Bump error-align from 0.1.0b11 to 0.1.0b12"
+    labels:
+      - "patch"
+
+  # GitHub Actions versions in .github/workflows/.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci" # e.g. "ci: Bump actions/checkout from 3 to 4"
+    labels:
+      - "patch"
+
+  # Hook revisions in .pre-commit-config.yaml.
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build" # e.g. "build: Bump pre-commit/pre-commit-hooks from v6.0.0 to v7.0.0"
+    labels:
+      - "patch"
