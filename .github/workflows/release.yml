@@ -29,7 +29,7 @@ jobs:
             pipx \
             make
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.python_version }}
 
