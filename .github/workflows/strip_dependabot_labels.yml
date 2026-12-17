@@ -1,0 +1,93 @@
+name: Strip Dependabot semver labels
+
+# Dependabot stamps its semver-distance guess (major/minor) onto every
+# version-update PR in addition to the configured `patch` label, whenever
+# labels named exactly major/minor/patch exist in the repository. The Label
+# Check requires exactly one version label, so those PRs fail CI. There is
+# no dependabot.yml option that disables this: the docs state semver labels
+# are applied "in addition to any custom labels defined", and the
+# `skip-release` label is not honored by hosted Dependabot
+# (dependabot/dependabot-core#15725).
+#
+# Why `pull_request`, not `pull_request_target`: for workflows initiated by
+# Dependabot, `pull_request` runs get a read-only GITHUB_TOKEN by default,
+# but the `permissions` key can raise it (GitHub's own "Automating
+# Dependabot with GitHub Actions" tutorial relies on this). Under
+# `pull_request_target` the token is read-only for Dependabot-authored PRs
+# and `permissions` cannot raise it, so the label write would always fail.
+#
+# Why the rerun step: events caused by GITHUB_TOKEN do not trigger other
+# workflows, so the `unlabeled` event from our own label removal never
+# makes the Label Check re-run. A direct rerun API call is not an event,
+# so it bypasses that suppression and re-executes the genuine check against
+# the now-correct labels.
+#
+# Policy: Dependabot PRs are patch by default. Only Bewer-side changes
+# (e.g. manually resolving a lockfile conflict) warrant a bigger version
+# label, and a human re-labels during review. This workflow only strips
+# labels added by Dependabot itself (github.actor check), so human
+# re-labels stick.
+
+on:
+  pull_request:
+    types:
+      - opened
+      - labeled
+
+permissions:
+  pull-requests: write
+  actions: write
+
+concurrency:
+  # One strip run per PR. The opened- and labeled-triggered runs overlap at
+  # PR creation (Dependabot applies labels moments after opening), so let
+  # the newest run cancel the in-progress one.
+  group: strip-dependabot-labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  strip:
+    name: Keep Dependabot PRs patch-only
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Remove major/minor labels (keep patch)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          labels="$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name')"
+          for label in major minor; do
+            if grep -qx "$label" <<< "$labels"; then
+              gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label "$label"
+            fi
+          done
+      - name: Re-run the Label Check if it failed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          # The Label Check's latest run failed on Dependabot's extra
+          # labels, and our GITHUB_TOKEN label removal cannot trigger a
+          # re-run. Wait for that run to finish, then rerun it if it did
+          # not pass; the checker re-reads current labels when it executes.
+          run_json=""
+          for _ in $(seq 1 30); do
+            run_json="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow label_check.yml --branch "$HEAD_BRANCH" --limit 1 --json databaseId,status,conclusion)"
+            if [ "$(jq -r '.[0].status // empty' <<< "$run_json")" = "completed" ]; then
+              break
+            fi
+            sleep 5
+          done
+          if [ -z "$run_json" ] || [ "$(jq -r 'length' <<< "$run_json")" -eq 0 ]; then
+            echo "No Label Check run found for branch '$HEAD_BRANCH'; skipping."
+            exit 0
+          fi
+          if [ "$(jq -r '.[0].conclusion // empty' <<< "$run_json")" = "success" ]; then
+            echo "Latest Label Check run already succeeded; nothing to re-run."
+            exit 0
+          fi
+          run_id="$(jq -r '.[0].databaseId' <<< "$run_json")"
+          echo "Re-running Label Check run $run_id."
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/rerun"
