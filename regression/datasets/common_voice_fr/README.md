@@ -1,7 +1,7 @@
 # Common Voice: French
 
 Short read-speech clips. Regression-tests bewer's core metrics and its French
-preprocessing/normalization overlay (`Dataset(language="fr")`).
+preprocessing/normalization overlay (`Evaluation(config="fr")`).
 
 | Examples | Audio |
 |---|---|

@@ -4,8 +4,8 @@ import pytest
 
 from bewer import (
     BewerConfig,
-    Dataset,
-    DatasetFrozenError,
+    Evaluation,
+    EvaluationFrozenError,
     Vocabulary,
     VocabularyExtractorError,
     VocabularyFrozenError,
@@ -84,19 +84,19 @@ class TestVocabularyMatching:
 
     def test_static_vocab_matches(self):
         config = get_config("base").clone().add_vocabulary(Vocabulary("m", terms=["diabetes"]))
-        dataset = Dataset(config=config)
-        dataset.add("the patient has diabetes", "the patient has diabetes")
-        assert dataset.metrics.key_term_recall(vocab="m").value == 1.0
+        evaluation = Evaluation(config=config)
+        evaluation.add("the patient has diabetes", "the patient has diabetes")
+        assert evaluation.metrics.key_term_recall(vocab="m").value == 1.0
 
     def test_extractor_from_refs_matched_like_static(self):
         """A term produced by an extractor reading refs is matched exactly like a static term."""
-        static = Dataset(config=get_config("base").clone().add_vocabulary(Vocabulary("m", terms=["diabetes"])))
+        static = Evaluation(config=get_config("base").clone().add_vocabulary(Vocabulary("m", terms=["diabetes"])))
         static.add("the patient has diabetes", "the patient has diabetes")
 
-        extracted = Dataset(
+        extracted = Evaluation(
             config=get_config("base")
             .clone()
-            .add_vocabulary(Vocabulary("m", extractors=[lambda ds: [e.ref.raw.split()[-1] for e in ds]]))
+            .add_vocabulary(Vocabulary("m", extractors=[lambda ds: [e.ref.raw.split()[-1] for e in ds.examples]]))
         )
         extracted.add("the patient has diabetes", "the patient has diabetes")
 
@@ -106,41 +106,43 @@ class TestVocabularyMatching:
 
     def test_extractor_can_read_hyps(self):
         """Extractors may pull terms from hypotheses; such terms match like any other."""
-        dataset = Dataset(
+        evaluation = Evaluation(
             config=get_config("base")
             .clone()
-            .add_vocabulary(Vocabulary("h", extractors=[lambda ds: [ex.hyp.tokens.standardized[1] for ex in ds]]))
+            .add_vocabulary(
+                Vocabulary("h", extractors=[lambda ds: [ex.hyp.tokens.standardized[1] for ex in ds.examples]])
+            )
         )
-        dataset.add("the cold weather today", "a cold morning")
+        evaluation.add("the cold weather today", "a cold morning")
         # "cold" is extracted from the hypothesis and also appears in the reference.
-        kt = dataset.metrics._kt_outcomes(vocab="h")
+        kt = evaluation.metrics._kt_outcomes(vocab="h")
         assert kt.num_ref_terms == 1
 
     def test_multi_source_union_and_dedup(self):
         """Static + extractor sources union; duplicates collapse by raw string."""
         vocab = Vocabulary("m", terms=["diabetes"], extractors=[lambda ds: ["diabetes", "asthma"]])
-        dataset = Dataset(config=get_config("base").clone().add_vocabulary(vocab))
-        dataset.add("diabetes and asthma", "diabetes and asthma")
+        evaluation = Evaluation(config=get_config("base").clone().add_vocabulary(vocab))
+        evaluation.add("diabetes and asthma", "diabetes and asthma")
         # Two distinct ref terms (diabetes, asthma), not three.
-        assert dataset.metrics._kt_outcomes(vocab="m").num_ref_terms == 2
+        assert evaluation.metrics._kt_outcomes(vocab="m").num_ref_terms == 2
 
 
 class TestVocabularySharing:
-    """A single Vocabulary attached to multiple datasets resolves per dataset."""
+    """A single Vocabulary attached to multiple evaluations resolves per evaluation."""
 
-    def test_extractor_resolves_per_dataset(self):
-        vocab = Vocabulary("last", extractors=[lambda ds: [e.ref.raw.split()[-1] for e in ds]])
+    def test_extractor_resolves_per_evaluation(self):
+        vocab = Vocabulary("last", extractors=[lambda ds: [e.ref.raw.split()[-1] for e in ds.examples]])
 
-        d1 = Dataset(config=get_config("base").clone().add_vocabulary(vocab))
+        d1 = Evaluation(config=get_config("base").clone().add_vocabulary(vocab))
         d1.add("the patient has diabetes", "the patient has diabetes")
 
-        d2 = Dataset(config=get_config("base").clone().add_vocabulary(vocab))
+        d2 = Evaluation(config=get_config("base").clone().add_vocabulary(vocab))
         d2.add("severe asthma", "severe asthma")
 
-        # Same Vocabulary object, different resolved terms / matches per dataset.
+        # Same Vocabulary object, different resolved terms / matches per evaluation.
         assert d1.metrics._kt_outcomes(vocab="last").num_ref_terms == 1
         assert d2.metrics._kt_outcomes(vocab="last").num_ref_terms == 1
-        # The resolved term sets differ between the two datasets.
+        # The resolved term sets differ between the two evaluations.
         terms1 = {kt.raw for kt in vocab._resolve_terms(d1)}
         terms2 = {kt.raw for kt in vocab._resolve_terms(d2)}
         assert terms1 == {"diabetes"}
@@ -151,17 +153,17 @@ class TestVocabularySharing:
         vocab_b = Vocabulary("m", terms=["b"])
         config = get_config("base").clone().add_vocabulary(vocab_a)
         config = config.add_vocabulary(vocab_b, allow_override=True)
-        dataset = Dataset(config=config)
-        dataset.add("a b", "a b")
-        assert dataset.config.vocabularies["m"] is vocab_b
+        evaluation = Evaluation(config=config)
+        evaluation.add("a b", "a b")
+        assert evaluation.config.vocabularies["m"] is vocab_b
 
     def test_add_vocabulary_same_object_idempotent(self):
         vocab = Vocabulary("m", terms=["a"])
         config = get_config("base").clone().add_vocabulary(vocab)
         config = config.add_vocabulary(vocab, allow_override=True)  # no error
-        dataset = Dataset(config=config)
-        dataset.add("a b", "a b")
-        assert dataset.config.vocabularies["m"] is vocab
+        evaluation = Evaluation(config=config)
+        evaluation.add("a b", "a b")
+        assert evaluation.config.vocabularies["m"] is vocab
 
     def test_add_vocabulary_rejects_non_vocabulary(self):
         config = get_config("base").clone()
@@ -208,12 +210,12 @@ class TestVocabularyFreezeOnRegistration:
         with pytest.raises(VocabularyFrozenError):
             vocab.add_file(str(path))
 
-    def test_can_be_attached_to_multiple_datasets_after_freeze(self):
+    def test_can_be_attached_to_multiple_evaluations_after_freeze(self):
         """Freezing blocks definition edits, not re-use: sharing still works."""
         vocab = Vocabulary(name="m", terms=["fox"])
-        d1 = Dataset(config=get_config("base").clone().add_vocabulary(vocab))
+        d1 = Evaluation(config=get_config("base").clone().add_vocabulary(vocab))
         d1.add("the quick brown fox", "the quick brown fox")
-        d2 = Dataset(config=get_config("base").clone().add_vocabulary(vocab))
+        d2 = Evaluation(config=get_config("base").clone().add_vocabulary(vocab))
         d2.add("a fox", "a fox")
         assert d1.metrics.key_term_recall(vocab="m").value == 1.0
         assert d2.metrics.key_term_recall(vocab="m").value == 1.0
@@ -233,81 +235,83 @@ class TestVocabularyClone:
     """clone() shares Vocabulary objects and re-resolves them against the clone."""
 
     def test_clone_shares_vocab_and_recomputes(self):
-        dataset = Dataset(
+        evaluation = Evaluation(
             config=get_config("base").clone().add_vocabulary(Vocabulary("m", extractors=[lambda ds: ["diabetes"]]))
         )
-        dataset.add("the patient has diabetes", "the patient has diabetis")
-        clone = dataset.clone()
+        evaluation.add("the patient has diabetes", "the patient has diabetis")
+        clone = evaluation.clone()
         # Same Vocabulary object is shared.
-        assert clone.config.vocabularies["m"] is dataset.config.vocabularies["m"]
+        assert clone.config.vocabularies["m"] is evaluation.config.vocabularies["m"]
         # The clone resolves and computes independently.
         assert clone.metrics.key_term_recall(vocab="m").value == 0.0  # "diabetis" != "diabetes"
 
 
 class TestVocabularyFreezeAndCache:
-    """Resolving a vocabulary freezes the dataset (closes the stale-cache issue)."""
+    """Resolving a vocabulary freezes the evaluation (closes the stale-cache issue)."""
 
-    def test_matching_freezes_dataset(self):
-        dataset = Dataset(config=get_config("base").clone().add_vocabulary(Vocabulary("a", terms=["fox"])))
-        dataset.add("the quick brown fox", "the quick brown fox")
-        assert dataset.is_frozen is False
-        # Direct matching triggers resolution, which freezes the dataset.
-        dataset.config.vocabularies["a"].build_matcher(dataset)
-        assert dataset.is_frozen is True
-        with pytest.raises(DatasetFrozenError):
-            dataset.add("more", "more")
+    def test_matching_freezes_evaluation(self):
+        evaluation = Evaluation(config=get_config("base").clone().add_vocabulary(Vocabulary("a", terms=["fox"])))
+        evaluation.add("the quick brown fox", "the quick brown fox")
+        assert evaluation.is_frozen is False
+        # Direct matching triggers resolution, which freezes the evaluation.
+        evaluation.config.vocabularies["a"].build_matcher(evaluation)
+        assert evaluation.is_frozen is True
+        with pytest.raises(EvaluationFrozenError):
+            evaluation.add("more", "more")
 
     def test_build_matcher_returns_trie(self):
         vocab = Vocabulary("a", terms=["fox"])
-        dataset = Dataset(config=get_config("base").clone().add_vocabulary(vocab))
-        dataset.add("the quick brown fox", "the quick brown fox")
-        matcher = vocab.build_matcher(dataset)
+        evaluation = Evaluation(config=get_config("base").clone().add_vocabulary(vocab))
+        evaluation.add("the quick brown fox", "the quick brown fox")
+        matcher = vocab.build_matcher(evaluation)
         assert matcher is not None
-        matches = matcher.find_matches(dataset[0].ref)
+        matches = matcher.find_matches(evaluation.examples[0].ref)
         assert len(matches) == 1
         assert matches[0].key_term.raw == "fox"
 
 
 class TestVocabularyEdgeCases:
     def test_empty_extractor_output(self):
-        dataset = Dataset(config=get_config("base").clone().add_vocabulary(Vocabulary("e", extractors=[lambda ds: []])))
-        dataset.add("a b c", "a b c")
-        matcher = dataset.config.vocabularies["e"].build_matcher(dataset)
-        assert matcher.find_matches(dataset[0].ref) == []
+        evaluation = Evaluation(
+            config=get_config("base").clone().add_vocabulary(Vocabulary("e", extractors=[lambda ds: []]))
+        )
+        evaluation.add("a b c", "a b c")
+        matcher = evaluation.config.vocabularies["e"].build_matcher(evaluation)
+        assert matcher.find_matches(evaluation.examples[0].ref) == []
 
     def test_extractor_returning_none(self):
-        dataset = Dataset(
+        evaluation = Evaluation(
             config=get_config("base").clone().add_vocabulary(Vocabulary("e", extractors=[lambda ds: None]))
         )
-        dataset.add("a b c", "a b c")
-        matcher = dataset.config.vocabularies["e"].build_matcher(dataset)
-        assert matcher.find_matches(dataset[0].ref) == []
+        evaluation.add("a b c", "a b c")
+        matcher = evaluation.config.vocabularies["e"].build_matcher(evaluation)
+        assert matcher.find_matches(evaluation.examples[0].ref) == []
 
     def test_extractor_raising_wrapped(self):
         def boom(ds):
             raise RuntimeError("nope")
 
-        dataset = Dataset(config=get_config("base").clone().add_vocabulary(Vocabulary("e", extractors=[boom])))
-        dataset.add("a b c", "a b c")
+        evaluation = Evaluation(config=get_config("base").clone().add_vocabulary(Vocabulary("e", extractors=[boom])))
+        evaluation.add("a b c", "a b c")
         with pytest.raises(VocabularyExtractorError):
-            dataset.metrics.key_term_recall(vocab="e").value
+            evaluation.metrics.key_term_recall(vocab="e").value
 
     def test_extractor_non_string_output_raises(self):
-        dataset = Dataset(
+        evaluation = Evaluation(
             config=get_config("base").clone().add_vocabulary(Vocabulary("e", extractors=[lambda ds: [1, 2]]))
         )
-        dataset.add("a b c", "a b c")
+        evaluation.add("a b c", "a b c")
         with pytest.raises(TypeError):
-            dataset.metrics.key_term_recall(vocab="e").value
+            evaluation.metrics.key_term_recall(vocab="e").value
 
     def test_source_less_vocab_yields_no_matches(self):
-        dataset = Dataset(config=get_config("base").clone().add_vocabulary(Vocabulary(name="empty")))
-        dataset.add("a b c", "a b c")
-        matcher = dataset.config.vocabularies["empty"].build_matcher(dataset)
-        assert matcher.find_matches(dataset[0].ref) == []
-        assert dataset.metrics._kt_outcomes(vocab="empty").num_ref_terms == 0
+        evaluation = Evaluation(config=get_config("base").clone().add_vocabulary(Vocabulary(name="empty")))
+        evaluation.add("a b c", "a b c")
+        matcher = evaluation.config.vocabularies["empty"].build_matcher(evaluation)
+        assert matcher.find_matches(evaluation.examples[0].ref) == []
+        assert evaluation.metrics._kt_outcomes(vocab="empty").num_ref_terms == 0
 
     def test_unregistered_vocab_name_returns_no_matches(self):
-        dataset = Dataset()
-        dataset.add("a b c", "a b c")
-        assert "missing" not in dataset.config.vocabularies
+        evaluation = Evaluation()
+        evaluation.add("a b c", "a b c")
+        assert "missing" not in evaluation.config.vocabularies

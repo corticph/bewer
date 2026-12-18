@@ -25,7 +25,7 @@ class TestTextStandardized:
 
     def test_standardized_with_pipeline(self, sample_text):
         """Test standardized text with pipeline."""
-        # The standardized property uses the pipeline from the dataset
+        # The standardized property uses the pipeline from the evaluation
         standardized = sample_text.standardized
         assert isinstance(standardized, str)
 
@@ -86,19 +86,19 @@ class TestTextType:
 class TestTextRepr:
     """Tests for Text.__repr__()."""
 
-    def test_repr_short_text(self, sample_dataset):
+    def test_repr_short_text(self, sample_evaluation):
         """Test repr with short text."""
-        text = sample_dataset[0].ref  # "hello world"
+        text = sample_evaluation.examples[0].ref  # "hello world"
         repr_str = repr(text)
         assert "hello world" in repr_str
         assert "Text" in repr_str
 
-    def test_repr_long_text(self, sample_dataset):
+    def test_repr_long_text(self, sample_evaluation):
         """Test repr truncates long text."""
-        # Create a dataset with long text
-        dataset = sample_dataset
-        dataset.add("a" * 100, "b" * 100)
-        text = dataset[-1].ref
+        # Create a evaluation with long text
+        evaluation = sample_evaluation
+        evaluation.add("a" * 100, "b" * 100)
+        text = evaluation.examples[-1].ref
         repr_str = repr(text)
         assert "..." in repr_str
         assert len(repr_str) < 60
@@ -107,11 +107,11 @@ class TestTextRepr:
 class TestTextHash:
     """Tests for Text.__hash__()."""
 
-    def test_hash_same_text_same_type(self, sample_dataset):
+    def test_hash_same_text_same_type(self, sample_evaluation):
         """Test that same text with same type has same hash."""
         # Two texts with same content should have same hash if same type
-        text1 = sample_dataset[0].ref
-        text2 = sample_dataset[0].ref
+        text1 = sample_evaluation.examples[0].ref
+        text2 = sample_evaluation.examples[0].ref
         assert hash(text1) == hash(text2)
 
 
@@ -139,21 +139,21 @@ class TestTokenListNormalized:
 class TestTokenListNgrams:
     """Tests for TokenList.ngrams() method."""
 
-    def test_unigrams(self, sample_dataset):
+    def test_unigrams(self, sample_evaluation):
         """Test extracting unigrams (n=1)."""
-        tokens = sample_dataset[1].ref.tokens  # "the quick brown fox"
+        tokens = sample_evaluation.examples[1].ref.tokens  # "the quick brown fox"
         ngrams = tokens.ngrams(n=1, normalized=True)
         assert len(ngrams) == 4
 
-    def test_bigrams(self, sample_dataset):
+    def test_bigrams(self, sample_evaluation):
         """Test extracting bigrams (n=2)."""
-        tokens = sample_dataset[1].ref.tokens  # "the quick brown fox"
+        tokens = sample_evaluation.examples[1].ref.tokens  # "the quick brown fox"
         ngrams = tokens.ngrams(n=2, normalized=True, join_tokens=True)
         assert len(ngrams) == 3  # 4 tokens -> 3 bigrams
 
-    def test_trigrams(self, sample_dataset):
+    def test_trigrams(self, sample_evaluation):
         """Test extracting trigrams (n=3)."""
-        tokens = sample_dataset[1].ref.tokens  # "the quick brown fox"
+        tokens = sample_evaluation.examples[1].ref.tokens  # "the quick brown fox"
         ngrams = tokens.ngrams(n=3, normalized=True, join_tokens=True)
         assert len(ngrams) == 2  # 4 tokens -> 2 trigrams
 
@@ -182,10 +182,10 @@ class TestTokenListSlicing:
         assert isinstance(sliced, TokenList)
         assert len(sliced) == 1
 
-    def test_add_returns_tokenlist(self, sample_dataset):
+    def test_add_returns_tokenlist(self, sample_evaluation):
         """Test that adding TokenLists returns TokenList."""
-        tokens1 = sample_dataset[0].ref.tokens
-        tokens2 = sample_dataset[1].ref.tokens
+        tokens1 = sample_evaluation.examples[0].ref.tokens
+        tokens2 = sample_evaluation.examples[1].ref.tokens
         combined = tokens1 + tokens2
         assert isinstance(combined, TokenList)
         assert len(combined) == len(tokens1) + len(tokens2)

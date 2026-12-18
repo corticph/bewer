@@ -5,7 +5,7 @@ from bewer.metrics.base import ExampleMetricCollection
 
 if TYPE_CHECKING:
     from bewer.configs.config import BewerConfig
-    from bewer.core.dataset import Dataset
+    from bewer.core.evaluation import Evaluation
 
 __all__ = ["Example"]
 
@@ -26,7 +26,7 @@ class Example:
         hyp: str,
         *,
         config: "BewerConfig",
-        src: Optional["Dataset"] = None,
+        src: Optional["Evaluation"] = None,
         index: Optional[int] = None,
     ):
         """
@@ -36,8 +36,8 @@ class Example:
             ref: Reference text.
             hyp: Hypothesis text.
             config: The BewerConfig, forwarded to the Text objects (required).
-            src: Optional parent Dataset object. Read by the metrics layer and key term vocabulary lookup.
-            index: The index of the example in the dataset.
+            src: Optional parent Evaluation object. Read by the metrics layer and key term vocabulary lookup.
+            index: The index of the example in the evaluation.
         """
         self._index = index
 
@@ -54,8 +54,8 @@ class Example:
         return self._index
 
     @property
-    def src(self) -> Optional["Dataset"]:
-        """Get the parent Dataset object, if any."""
+    def src(self) -> Optional["Evaluation"]:
+        """Get the parent Evaluation object, if any."""
         return self._src
 
     @property

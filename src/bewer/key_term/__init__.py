@@ -6,7 +6,7 @@ This package groups the key-term machinery:
 - :class:`KeyTermTrie` — the Aho-Corasick matching engine.
 - :class:`Vocabulary` — a named collection of key terms (static lists, files, extractors).
 - :class:`RegexExtractor` and :class:`OrthographicallyComplexTermExtractor` — pre-built
-  extractor functions that derive key terms from a dataset's references.
+  extractor functions that derive key terms from an evaluation's references.
 """
 
 from bewer.key_term.key_term import KeyTerm, KeyTermMatch

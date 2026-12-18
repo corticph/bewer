@@ -862,7 +862,7 @@ def generate_alignment_html_lines_multi(
     for meaningful synchronization.
 
     Args:
-        alignments: List of alignments (one per dataset) for the same example.
+        alignments: List of alignments (one per evaluation) for the same example.
         max_line_length: The maximum character length per line for wrapping.
         color_scheme: The color scheme to use for display.
         key_term_matches: Per-alignment reference-side key term matches to

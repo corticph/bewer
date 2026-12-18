@@ -133,8 +133,8 @@ class _BUWEROutcomes(Metric):
     @metric_property
     def _matcher(self):
         """Build (and cache) the vocabulary matcher for this metric's vocabulary + pipeline."""
-        vocab = self.dataset.config.vocabularies[self.params.vocab]
-        return vocab.build_matcher(self.dataset)
+        vocab = self.evaluation.config.vocabularies[self.params.vocab]
+        return vocab.build_matcher(self.evaluation)
 
     @metric_property(type=MetricPropertyType.VALUE)
     def num_biased_edits(self) -> int:

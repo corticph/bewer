@@ -5,11 +5,11 @@ preprocessing pipeline and vocabulary. Splat it into any metric factory call:
 
     from bewer.metric_presets import ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS
 
-    recall = dataset.metrics.key_term_recall(**ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS)
+    recall = evaluation.metrics.key_term_recall(**ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS)
 
 Override individual arguments by merging a dict first:
 
-    loose = dataset.metrics.key_term_recall(
+    loose = evaluation.metrics.key_term_recall(
         **{**ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS, "normalizer": "default"}
     )
 

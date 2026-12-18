@@ -4,7 +4,7 @@ An *orthographically-complex term* is a token whose written surface form carries
 case-distinctive or alphanumeric evidence that it is an abbreviation, acronym, alphanumeric
 code or hyphen compound rather than an ordinary word — e.g. ``MRI``, ``mmHg``, ``HbA1c``,
 ``CO2``, ``CT-scan`` or ``α-helix``. :class:`OrthographicallyComplexTermExtractor` is a
-:class:`~bewer.key_term.regex_extractor.RegexExtractor` that harvests such terms from a dataset's
+:class:`~bewer.key_term.regex_extractor.RegexExtractor` that harvests such terms from an evaluation's
 references and hypotheses; :data:`ORTHOGRAPHICALLY_COMPLEX_TERM_DEFAULT_PATTERN` backs the
 ``orthographically_complex_terms`` vocabulary that the
 :data:`~bewer.metric_presets.ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS` preset runs metrics on.
@@ -53,7 +53,7 @@ ORTHOGRAPHICALLY_COMPLEX_TERM_DEFAULT_PATTERN = (
 
 class OrthographicallyComplexTermExtractor(RegexExtractor):
     """Extract orthographically-complex terms — abbreviations, acronyms, alphanumerics and
-    hyphen compounds — from a dataset's reference and hypothesis texts.
+    hyphen compounds — from an evaluation's reference and hypothesis texts.
 
     Defaults to :data:`ORTHOGRAPHICALLY_COMPLEX_TERM_DEFAULT_PATTERN`. Expects the
     ``orthographically_complex_term`` tokenizer (which does not split on hyphens), so a compound like ``CT-scan``

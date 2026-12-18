@@ -34,7 +34,7 @@ from rich.progress import BarColumn, MofNCompleteColumn, Progress, SpinnerColumn
 from rich.table import Table
 
 import bewer
-from bewer import Dataset, Vocabulary, get_config
+from bewer import Evaluation, Vocabulary, get_config
 
 # runner.py lives in <repo>/regression/, so the repo root is its parent's parent.
 REGRESSION_DIR = Path(__file__).resolve().parent
@@ -97,7 +97,7 @@ def _is_number(value: Any) -> bool:
 def _resolve_value(metric: Any, value_name: str) -> int | float:
     """Resolve a single named metric value to a number.
 
-    1. If the dataset-level metric exposes the value as a scalar, use it directly
+    1. If the evaluation-level metric exposes the value as a scalar, use it directly
        (e.g. WER.value / WER.num_edits).
     2. Otherwise read it from each example metric and sum across examples. This is
        valid because example-only ``metric_property``s in bewer are additive counts
@@ -120,7 +120,7 @@ def _resolve_value(metric: Any, value_name: str) -> int | float:
         example_values = [getattr(example_metric, value_name) for example_metric in metric]
     except (AttributeError, TypeError) as e:
         raise AttributeError(
-            f"Metric '{metric.short_name}' has no value '{value_name}' at the dataset "
+            f"Metric '{metric.short_name}' has no value '{value_name}' at the evaluation "
             f"or example level. Check the `values:` list in the manifest."
         ) from e
 
@@ -132,8 +132,8 @@ def _resolve_value(metric: Any, value_name: str) -> int | float:
     return sum(example_values)
 
 
-def build_dataset(dataset_spec: dict) -> Dataset:
-    """Build a fresh, uncomputed Dataset (data loaded, vocab attached) for one spec.
+def build_evaluation(dataset_spec: dict) -> Evaluation:
+    """Build a fresh, uncomputed Evaluation (data loaded, vocab attached) for one spec.
 
     Datasets are always committed as JSONL with ``ref``/``hyp`` columns (we control the
     format), so there is nothing to configure per dataset beyond the path and language.
@@ -145,9 +145,9 @@ def build_dataset(dataset_spec: dict) -> Dataset:
         config = config.clone().add_vocabulary(
             Vocabulary(name=vocab_spec["name"], files=[_resolve(vocab_spec["file"])])
         )
-    ds = Dataset(config=config)
-    ds.load_jsonl(str(_resolve(dataset_spec["path"])), ref_col="ref", hyp_col="hyp")
-    return ds
+    evaluation = Evaluation(config=config)
+    evaluation.load_jsonl(str(_resolve(dataset_spec["path"])), ref_col="ref", hyp_col="hyp")
+    return evaluation
 
 
 def _metric_params(metric: Any) -> dict[str, Any]:
@@ -199,13 +199,13 @@ def compute(
     """Compute every configured metric and return (entries, per-metric wall-clock seconds).
 
     With ``isolate=True`` (default) each metric is computed on its OWN freshly built
-    dataset, so a metric that shares an underlying computation with another (e.g. KTCER
+    evaluation, so a metric that shares an underlying computation with another (e.g. KTCER
     and RKTR both build the error_align alignment; the KT-family shares _kt_outcomes) pays
     its full cost rather than being deflated by a warm cache left behind by a sibling.
     The timing then reflects each metric's true isolated cost (incl. lazy preprocessing
     and shared dependencies) from a cold state.
 
-    With ``isolate=False`` all metrics are computed on a single shared dataset (caches
+    With ``isolate=False`` all metrics are computed on a single shared evaluation (caches
     reused across metrics). This is faster and gives identical *values*, but the timing
     is deflated for cache-sharing metrics — use it when only the values matter (e.g. the
     pytest value check), not when reporting per-metric time.
@@ -215,7 +215,7 @@ def compute(
     """
     entries: dict[str, MetricEntry] = {}
     timing: dict[str, float] = {}
-    shared_ds = None if isolate else build_dataset(dataset_spec)
+    shared_evaluation = None if isolate else build_evaluation(dataset_spec)
     metric_specs = dataset_spec["metrics"]
     keys = _metric_keys(metric_specs)
 
@@ -235,9 +235,9 @@ def compute(
             value_names = metric_spec["values"]
 
             progress_bar.update(task, description=f"{dataset_spec['name']}: computing [cyan]{key}[/cyan]")
-            ds = build_dataset(dataset_spec) if isolate else shared_ds
+            evaluation = build_evaluation(dataset_spec) if isolate else shared_evaluation
             start = time.perf_counter()
-            metric = ds.metrics.get(name)(**params)
+            metric = evaluation.metrics.get(name)(**params)
             values = {vn: _resolve_value(metric, vn) for vn in value_names}
             elapsed = time.perf_counter() - start
 

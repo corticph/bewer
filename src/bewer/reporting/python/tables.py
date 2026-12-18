@@ -13,7 +13,7 @@ def print_metric_table(
 
     Args:
         rows: The rows of the table, as (name, params, (main_row, example_row)). Two rows are
-            printed per metric: one for the dataset-level metric and one for the example-level
+            printed per metric: one for the evaluation-level metric and one for the example-level
             metric (if any). ``params`` is a comma-separated parameter summary shown once per
             metric, and each value row contains the main value and other values as strings.
 
@@ -31,7 +31,7 @@ def print_metric_table(
         end_section = True if example_row is None else False
         # Text() keeps parameter reprs literal: a default containing "[" followed by a
         # lowercase letter, "#", "/" or "@" would otherwise be parsed as Rich markup.
-        table.add_row(metric_name, "dataset", *main_row, Text(params), end_section=end_section)
+        table.add_row(metric_name, "evaluation", *main_row, Text(params), end_section=end_section)
         if example_row is not None:
             table.add_row("", "example", *example_row, "", end_section=True)
 

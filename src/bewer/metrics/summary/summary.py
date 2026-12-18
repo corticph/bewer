@@ -39,8 +39,8 @@ class DatasetSummary(Metric):
 
     @metric_property(type=MetricPropertyType.VALUE)
     def num_examples(self) -> int:
-        """The total number of examples in the dataset."""
-        return len(self._src)
+        """The total number of examples in the evaluation."""
+        return len(self._src.examples)
 
     @metric_property(type=MetricPropertyType.VALUE)
     def num_ref_words(self) -> int:

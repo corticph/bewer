@@ -412,18 +412,18 @@ class TestEscapeAndNbsp:
 class TestSurfaceFormRendering:
     """Tests for surface form rendering in generate_alignment_html_lines."""
 
-    def _create_dataset(self):
-        """Create a dataset with punctuation and mixed case for surface testing."""
-        from bewer.core.dataset import Dataset
+    def _create_evaluation(self):
+        """Create a evaluation with punctuation and mixed case for surface testing."""
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("Hello, world! This is a test.", "Hello, world! This was test.")
         return ds
 
     def test_surface_shows_standardized_form(self):
         """Surface mode shows the standardized (cased) form, not normalized (lowercase)."""
-        ds = self._create_dataset()
-        alignment = ds[0].metrics.levenshtein().alignment
+        ds = self._create_evaluation()
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False)
         ref_text = " ".join(ref for ref, _ in result)
         assert "Hello" in ref_text
@@ -431,8 +431,8 @@ class TestSurfaceFormRendering:
 
     def test_normalized_shows_lowercased_form(self):
         """Normalized mode (default) shows the lowercased form."""
-        ds = self._create_dataset()
-        alignment = ds[0].metrics.levenshtein().alignment
+        ds = self._create_evaluation()
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment)
         ref_text = " ".join(ref for ref, _ in result)
         assert "hello" in ref_text
@@ -440,8 +440,8 @@ class TestSurfaceFormRendering:
 
     def test_surface_includes_inter_token_punctuation(self):
         """Surface mode includes punctuation between tokens."""
-        ds = self._create_dataset()
-        alignment = ds[0].metrics.levenshtein().alignment
+        ds = self._create_evaluation()
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False)
         ref_text = " ".join(ref for ref, _ in result)
         assert "," in ref_text
@@ -449,8 +449,8 @@ class TestSurfaceFormRendering:
 
     def test_normalized_omits_inter_token_punctuation(self):
         """Normalized mode does not include inter-token punctuation."""
-        ds = self._create_dataset()
-        alignment = ds[0].metrics.levenshtein().alignment
+        ds = self._create_evaluation()
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment)
         ref_text = " ".join(ref for ref, _ in result)
         assert "," not in ref_text
@@ -458,11 +458,11 @@ class TestSurfaceFormRendering:
 
     def test_surface_with_newlines(self):
         """Surface mode eliminates newlines in inter-token content."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("Hello,\nworld!", "Hello,\nworld!")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False)
         all_html = " ".join(ref for ref, _ in result) + " ".join(hyp for _, hyp in result)
         assert "\n" not in all_html
@@ -478,11 +478,11 @@ class TestSurfaceFormRendering:
 
     def test_surface_error_align_includes_punctuation(self):
         """Surface mode works with error_align alignments and includes punctuation."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("Hello, world! Bye.", "Hello, world! Bye.")
-        alignment = ds[0].metrics.error_align().alignment
+        alignment = ds.examples[0].metrics.error_align().alignment
         result = generate_alignment_html_lines(alignment, normalized=False)
         ref_text = " ".join(ref for ref, _ in result)
         assert "," in ref_text
@@ -490,11 +490,11 @@ class TestSurfaceFormRendering:
 
     def test_surface_same_op_types_and_colors(self):
         """Surface mode uses the same op type colors as normalized mode."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("the cat", "the dog")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
 
         norm_result = generate_alignment_html_lines(alignment)
         surf_result = generate_alignment_html_lines(alignment, normalized=False)
@@ -541,12 +541,12 @@ class TestSurfaceFormRendering:
     def test_surface_key_term_highlighting(self):
         """Key term highlighting works in surface mode when matches are passed."""
         from bewer import Vocabulary, get_config
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
         from bewer.reporting.html.report import DEFAULT_REPORT_ALIGNMENT, _resolve_matches
 
-        ds = Dataset(config=get_config("base").clone().add_vocabulary(Vocabulary("animals", terms=["fox"])))
+        ds = Evaluation(config=get_config("base").clone().add_vocabulary(Vocabulary("animals", terms=["fox"])))
         ds.add("the quick brown fox", "the quick brown dog")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         matches = _resolve_matches(ds, DEFAULT_REPORT_ALIGNMENT)[0]
         result = generate_alignment_html_lines(alignment, key_term_matches=matches, normalized=False)
         ref_text = " ".join(ref for ref, _ in result)
@@ -558,11 +558,11 @@ class TestPreSeparatorLineBreaking:
 
     def test_separator_not_at_line_start(self):
         """Inter-token separator should not be the first thing on a new line."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("one two three four five six seven eight nine ten", "one two three four five six seven eight nine ten")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False, max_line_length=20)
         for ref_line, hyp_line in result:
             assert not ref_line.startswith("&nbsp;")
@@ -570,22 +570,22 @@ class TestPreSeparatorLineBreaking:
 
     def test_separator_attached_to_preceding_token(self):
         """Separator stays attached to the token it follows, not the next token."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("one two three", "one two three")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False, max_line_length=10)
         for ref_line, _ in result:
             assert not ref_line.startswith("&nbsp;")
 
     def test_no_trailing_separator(self):
         """Lines should not end with a trailing separator (pre-separator approach)."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("hello world", "hello world")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False)
         ref_line = result[-1][0]
         assert not ref_line.endswith("&nbsp;")
@@ -596,11 +596,11 @@ class TestOneSidedOpInterTokenAlignment:
 
     def test_delete_hyp_space_aligns_with_first_ref_gap(self):
         """For DELETE, the hyp inter-token space should align with the first ref gap."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("the old cat sat", "the cat sat")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False)
         ref_html = result[0][0]
         hyp_html = result[0][1]
@@ -612,11 +612,11 @@ class TestOneSidedOpInterTokenAlignment:
 
     def test_insert_ref_space_aligns_with_first_hyp_gap(self):
         """For INSERT, the ref inter-token space should align with the first hyp gap."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("the cat sat", "the big cat sat")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False)
         ref_html = result[0][0]
         hyp_html = result[0][1]
@@ -628,11 +628,11 @@ class TestOneSidedOpInterTokenAlignment:
 
     def test_delete_second_ref_gap_has_padding_on_hyp(self):
         """For DELETE, the second ref inter-token gap should have padding on the hyp side."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("the old cat sat", "the cat sat")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False)
         ref_html = result[0][0]
         hyp_html = result[0][1]
@@ -646,11 +646,11 @@ class TestOneSidedOpInterTokenAlignment:
 
     def test_insert_second_hyp_gap_has_padding_on_ref(self):
         """For INSERT, the second hyp inter-token gap should have padding on the ref side."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("the cat sat", "the big cat sat")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False)
         ref_html = result[0][0]
         hyp_html = result[0][1]
@@ -662,21 +662,21 @@ class TestOneSidedOpInterTokenAlignment:
 
     def test_consecutive_deletes(self):
         """Consecutive DELETE ops handle inter-token content correctly."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("a b c d e", "a e")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False)
         # Should produce valid output without errors
         assert len(result) >= 1
 
     def test_consecutive_inserts(self):
         """Consecutive INSERT ops handle inter-token content correctly."""
-        from bewer.core.dataset import Dataset
+        from bewer.core.evaluation import Evaluation
 
-        ds = Dataset()
+        ds = Evaluation()
         ds.add("a e", "a b c d e")
-        alignment = ds[0].metrics.levenshtein().alignment
+        alignment = ds.examples[0].metrics.levenshtein().alignment
         result = generate_alignment_html_lines(alignment, normalized=False)
         assert len(result) >= 1

@@ -71,7 +71,7 @@ class KeyTermFPR(Metric):
 
     @metric_property(type=MetricPropertyType.VALUE)
     def num_ref_tokens(self) -> int:
-        """Get the total number of reference tokens (N_R) across the dataset."""
+        """Get the total number of reference tokens (N_R) across the evaluation."""
         return sum(em.num_ref_tokens for em in self)
 
     @metric_property(type=MetricPropertyType.MAIN)

@@ -216,7 +216,7 @@ class PunctuationErrorRate(Metric):
 
     @metric_property(type=MetricPropertyType.MAIN)
     def value(self) -> float:
-        """Dataset-level punctuation error rate (micro-averaged)."""
+        """Evaluation-level punctuation error rate (micro-averaged)."""
         s_p = self.num_substitutions
         i_p = self.num_insertions
         d_p = self.num_deletions

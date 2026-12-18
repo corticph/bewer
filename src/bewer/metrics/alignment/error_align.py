@@ -68,7 +68,7 @@ class ErrorAlign_(ExampleMetric):
         Tokens whose normalization changes the character length (e.g. ``ß`` → ``ss``) fall back
         to error_align's built-in ``basic_normalizer`` (lowercase-only) to avoid the ``ValueError``
         that would be raised otherwise. This means such tokens may not match during alignment
-        even when the dataset normalizer considers them equal, but this is an edge case
+        even when the evaluation normalizer considers them equal, but this is an edge case
         (i.e., ligatures) and never crashes.
         """
 
@@ -77,7 +77,7 @@ class ErrorAlign_(ExampleMetric):
             if len(result) == len(text):
                 return result
             warnings.warn(
-                "Dataset normalizer is not length-preserving. The error_align algorithm "
+                "Evaluation normalizer is not length-preserving. The error_align algorithm "
                 "requires length-preserving normalization, so affected tokens fall back to "
                 "basic_normalizer and their alignment may be faulty. Use a length-preserving "
                 "normalizer to avoid this warning.",
@@ -105,10 +105,10 @@ class ErrorAlign_(ExampleMetric):
         Returns:
             list[Op]: List of BeWER operations.
         """
-        tokenizer = get_tokenizer(self.parent_metric.dataset)
+        tokenizer = get_tokenizer(self.parent_metric.evaluation)
         tokenizer = tokenizer or basic_tokenizer
-        dataset_normalizer = get_normalizer(self.parent_metric.dataset)
-        normalizer = self._length_preserving(dataset_normalizer) if dataset_normalizer else basic_normalizer
+        evaluation_normalizer = get_normalizer(self.parent_metric.evaluation)
+        normalizer = self._length_preserving(evaluation_normalizer) if evaluation_normalizer else basic_normalizer
         ea_ops = []
         ref_idx = 0
         for ea_op in error_align(

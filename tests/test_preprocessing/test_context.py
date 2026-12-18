@@ -1,7 +1,7 @@
 """Tests for bewer.preprocessing.context module."""
 
 import bewer
-from bewer import Dataset, set_pipeline
+from bewer import Evaluation, set_pipeline
 from bewer.preprocessing import set_pipeline as set_pipeline_from_subpackage
 from bewer.preprocessing.context import set_pipeline as set_pipeline_from_module
 
@@ -23,9 +23,9 @@ class TestSetPipelineContext:
 
     def test_tokenizer_switch_applies_and_reverts(self):
         """The key_term tokenizer splits possessives, so "Crohn's" becomes two tokens."""
-        dataset = Dataset("en")
-        dataset.add(ref="Crohn's disease", hyp="Crohn's disease")
-        text = dataset[0].ref
+        evaluation = Evaluation("en")
+        evaluation.add(ref="Crohn's disease", hyp="Crohn's disease")
+        text = evaluation.examples[0].ref
 
         assert text.tokens.normalized == ["crohn's", "disease"]
 
@@ -35,9 +35,9 @@ class TestSetPipelineContext:
         assert text.tokens.normalized == ["crohn's", "disease"]
 
     def test_normalizer_switch_applies_and_reverts(self):
-        dataset = Dataset("en")
-        dataset.add(ref="An MRI", hyp="An MRI")
-        text = dataset[0].ref
+        evaluation = Evaluation("en")
+        evaluation.add(ref="An MRI", hyp="An MRI")
+        text = evaluation.examples[0].ref
 
         assert text.tokens.normalized == ["an", "mri"]
 
