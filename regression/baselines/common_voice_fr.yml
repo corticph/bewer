@@ -1,7 +1,7 @@
-bewer_version: 0.1.0a18.dev16
+bewer_version: 0.2.1.dev1
 metrics:
   cer:
-    compute_seconds: 6.998
+    compute_seconds: 6.892
     params:
       normalizer: default
       standardizer: default
@@ -11,7 +11,7 @@ metrics:
       ref_length: 961185
       value: 0.3111294912009655
   levenshtein:
-    compute_seconds: 8.505
+    compute_seconds: 8.152
     params:
       normalizer: default
       standardizer: default
@@ -21,8 +21,49 @@ metrics:
       num_insertions: 37788
       num_matches: 101255
       num_substitutions: 62948
+  mer:
+    compute_seconds: 8.154
+    params:
+      normalizer: default
+      standardizer: default
+      tokenizer: default
+    values:
+      num_edits: 105580
+      num_matches: 101255
+      value: 0.510455193753475
+  punctuation_error_rate:
+    compute_seconds: 7.603
+    params:
+      normalizer: default
+      punct_chars:
+      - .
+      - ','
+      - '!'
+      - '?'
+      - ;
+      - ':'
+      - /
+      - (
+      - )
+      - '-'
+      - '"'
+      - “
+      - ”
+      - „
+      - «
+      - »
+      - <
+      - '>'
+      - ¡
+      - ¿
+      standardizer: default
+      tokenizer: with_punctuation
+    values:
+      num_correct: 18503
+      num_edits: 15539
+      value: 0.45646554256506666
   wer:
-    compute_seconds: 5.842
+    compute_seconds: 6.39
     params:
       normalizer: default
       standardizer: default
@@ -31,3 +72,22 @@ metrics:
       num_edits: 105580
       ref_length: 169047
       value: 0.624560033600123
+  wil:
+    compute_seconds: 8.318
+    params:
+      normalizer: default
+      standardizer: default
+      tokenizer: default
+    values:
+      value: 0.699742773415512
+  wip:
+    compute_seconds: 8.417
+    params:
+      normalizer: default
+      standardizer: default
+      tokenizer: default
+    values:
+      hyp_length: 201991
+      num_matches: 101255
+      ref_length: 169047
+      value: 0.30025722658448795

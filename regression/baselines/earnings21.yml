@@ -1,7 +1,18 @@
-bewer_version: 0.1.0a18.dev16
+bewer_version: 0.2.1.dev1
 metrics:
+  b_wer:
+    compute_seconds: 8.941
+    params:
+      normalizer: default
+      standardizer: default
+      tokenizer: default
+      vocab: oracle
+    values:
+      num_biased_edits: 1733
+      num_biased_ref_tokens: 5762
+      value: 0.30076362374175636
   cer:
-    compute_seconds: 10.583
+    compute_seconds: 9.907
     params:
       normalizer: default
       standardizer: default
@@ -10,8 +21,41 @@ metrics:
       num_edits: 227282
       ref_length: 2009754
       value: 0.11308946269045864
+  example_insertion_rate:
+    compute_seconds: 8.713
+    params:
+      alignment: levenshtein
+      min_run_length: 1
+      normalizer: default
+      standardizer: default
+      tokenizer: default
+    values:
+      num_examples_with_insertions: 44
+      value: 1.0
+  insertion_rate:
+    compute_seconds: 8.914
+    params:
+      alignment: levenshtein
+      min_run_length: 1
+      normalizer: default
+      standardizer: default
+      tokenizer: default
+    values:
+      num_insertions: 11887
+      value: 0.032533965383225866
+  insertion_rate[min_run_length=2]:
+    compute_seconds: 8.882
+    params:
+      alignment: levenshtein
+      min_run_length: 2
+      normalizer: default
+      standardizer: default
+      tokenizer: default
+    values:
+      num_insertions: 6740
+      value: 0.01844695269478778
   key_term_cer:
-    compute_seconds: 24.987
+    compute_seconds: 24.079
     params:
       allow_subset_matches: false
       normalizer: default
@@ -23,7 +67,7 @@ metrics:
       ref_chars: 38508
       value: 0.11405422249922094
   key_term_error_rate:
-    compute_seconds: 10.172
+    compute_seconds: 9.191
     params:
       allow_subset_matches: false
       normalizer: default
@@ -33,8 +77,20 @@ metrics:
       vocab: oracle
     values:
       value: 0.36033382425135
+  key_term_fpr:
+    compute_seconds: 9.682
+    params:
+      allow_subset_matches: false
+      normalizer: default
+      partial_credit: true
+      standardizer: default
+      tokenizer: key_term
+      vocab: oracle
+    values:
+      num_fp: 172
+      value: 0.00046117298813283926
   key_term_fscore:
-    compute_seconds: 9.788
+    compute_seconds: 9.601
     params:
       allow_subset_matches: false
       beta: 1.0
@@ -46,7 +102,7 @@ metrics:
     values:
       value: 0.7606538237011091
   key_term_precision:
-    compute_seconds: 9.493
+    compute_seconds: 9.443
     params:
       allow_subset_matches: false
       normalizer: default
@@ -57,7 +113,7 @@ metrics:
     values:
       value: 0.9380849532037437
   key_term_recall:
-    compute_seconds: 9.501
+    compute_seconds: 9.768
     params:
       allow_subset_matches: false
       normalizer: default
@@ -70,7 +126,7 @@ metrics:
       num_ref_terms: 4074
       value: 0.6396661757486499
   levenshtein:
-    compute_seconds: 8.427
+    compute_seconds: 8.257
     params:
       normalizer: default
       standardizer: default
@@ -80,8 +136,18 @@ metrics:
       num_insertions: 11887
       num_matches: 316326
       num_substitutions: 26253
+  mer:
+    compute_seconds: 8.249
+    params:
+      normalizer: default
+      standardizer: default
+      tokenizer: default
+    values:
+      num_edits: 60933
+      num_matches: 316326
+      value: 0.16151503343856607
   relaxed_key_term_recall:
-    compute_seconds: 25.531
+    compute_seconds: 24.502
     params:
       allow_subset_matches: false
       normalizer: default
@@ -93,8 +159,19 @@ metrics:
       num_ref_terms: 4074
       num_relaxed_matches: 3728
       value: 0.9150711831124202
+  u_wer:
+    compute_seconds: 9.415
+    params:
+      normalizer: default
+      standardizer: default
+      tokenizer: default
+      vocab: oracle
+    values:
+      num_unbiased_edits: 59200
+      num_unbiased_ref_tokens: 359610
+      value: 0.16462278579572315
   wer:
-    compute_seconds: 5.838
+    compute_seconds: 6.908
     params:
       normalizer: default
       standardizer: default
@@ -103,3 +180,22 @@ metrics:
       num_edits: 60933
       ref_length: 365372
       value: 0.16676975794532695
+  wil:
+    compute_seconds: 8.526
+    params:
+      normalizer: default
+      standardizer: default
+      tokenizer: default
+    values:
+      value: 0.22739069845344595
+  wip:
+    compute_seconds: 8.755
+    params:
+      normalizer: default
+      standardizer: default
+      tokenizer: default
+    values:
+      hyp_length: 354466
+      num_matches: 316326
+      ref_length: 365372
+      value: 0.772609301546554

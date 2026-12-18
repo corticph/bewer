@@ -159,7 +159,11 @@ def _metric_params(metric: Any) -> dict[str, Any]:
     params: dict[str, Any] = {}
     if metric.params is not None:
         for f in fields(metric.params):
-            params[f.name] = getattr(metric.params, f.name)
+            value = getattr(metric.params, f.name)
+            # YAML round-trips tuples as plain lists, so store sequences as lists to
+            # keep the param comparison stable across a baseline write/read cycle
+            # (e.g. punct_chars on punctuation_error_rate).
+            params[f.name] = list(value) if isinstance(value, tuple) else value
     params["standardizer"] = metric.standardizer
     params["tokenizer"] = metric.tokenizer
     params["normalizer"] = metric.normalizer
