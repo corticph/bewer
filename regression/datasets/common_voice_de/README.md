@@ -1,7 +1,7 @@
 # Common Voice: German
 
 Short read-speech clips. Regression-tests bewer's core metrics and its German
-preprocessing/normalization overlay (`Dataset(language="de")`).
+preprocessing/normalization overlay (`Evaluation(config="de")`).
 
 | Examples | Audio |
 |---|---|

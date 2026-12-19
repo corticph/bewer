@@ -96,10 +96,10 @@
         .list-values-table tr:first-child > th[colspan] {
             color: #ffffff;
         }
-        .list-values-table th.dataset-name-header {
+        .list-values-table th.evaluation-name-header {
             color: #cccccc;
         }
-        .list-values-table th.dataset-name-header {
+        .list-values-table th.evaluation-name-header {
             background-color: {{ base_color_scheme.TABLE_HEADER_BG }};
         }
         .list-values-table tr.value-row td:nth-child(2) {
@@ -215,9 +215,9 @@
         body.surface-view .alignment-surface {
             display: table;
         }
-        {%- if multi_dataset %}
-        {%- for css_name in dataset_css_names %}
-        body:not(.dataset-{{ css_name }}) .alignment-dataset-{{ css_name }} {
+        {%- if multi_evaluation %}
+        {%- for css_name in evaluation_css_names %}
+        body:not(.evaluation-{{ css_name }}) .alignment-evaluation-{{ css_name }} {
             display: none;
         }
         {%- endfor %}
@@ -315,7 +315,7 @@
         }
      </style>
 </head>
-<body{% if multi_dataset %} class="dataset-{{ dataset_css_names[0] }}"{% endif %}>
+<body{% if multi_evaluation %} class="evaluation-{{ evaluation_css_names[0] }}"{% endif %}>
 
     <h1>{{ title | default('Speech Recognition Performance Report', true) }}</h1>
     <p class="report-metadata">Created: {{ creation_date }}{% for key, value in metadata.items() %} &bull; {{ key }}: {{ value }}{% endfor %}</p>
@@ -331,7 +331,7 @@
 
     <div class="tables-side-by-side">
 {% set metrics_content %}
-{% with title="Metrics", values=metrics, multi_dataset=multi_dataset, dataset_names=dataset_names, leftmost_header="Name" %}
+{% with title="Metrics", values=metrics, multi_evaluation=multi_evaluation, evaluation_names=evaluation_names, leftmost_header="Name" %}
 {% include 'table_list_values.html.j2' %}
 {% endwith %}
 {% endset %}
@@ -339,7 +339,7 @@
 
 
 {% set summary_content %}
-{% with title="Descriptive Statistics", values=summary, multi_dataset=multi_dataset, dataset_names=dataset_names, leftmost_header="Count" %}
+{% with title="Descriptive Statistics", values=summary, multi_evaluation=multi_evaluation, evaluation_names=evaluation_names, leftmost_header="Count" %}
 {% include 'table_list_values.html.j2' %}
 {% endwith %}
 {% endset %}
@@ -349,7 +349,7 @@
 
 
 {% set alignment_gallery -%}
-{%- with example_iterator=dataset, alignments=alignments, key_term_matches=key_term_matches, color_scheme=alignment_color_scheme, labels=alignment_labels, multi_dataset=multi_dataset, refs_match=refs_match, dataset_names=dataset_names, dataset_css_names=dataset_css_names, n_examples=n_examples -%}
+{%- with example_iterator=evaluation.examples, alignments=alignments, key_term_matches=key_term_matches, color_scheme=alignment_color_scheme, labels=alignment_labels, multi_evaluation=multi_evaluation, refs_match=refs_match, evaluation_names=evaluation_names, evaluation_css_names=evaluation_css_names, n_examples=n_examples -%}
 {%- include 'alignment_gallery.html.j2' -%}
 {%- endwith -%}
 {%- endset -%}
@@ -360,11 +360,11 @@
         <div class="surface-toggle-box-header">Options</div>
         <div class="surface-toggle-box-body">
             <label><input type="checkbox" id="surface-toggle" checked>Normalized<span class="help-mark" data-tooltip="Toggle between normalized and original text. Alignment is not affected.">?</span></label>
-            {%- if multi_dataset %}
+            {%- if multi_evaluation %}
             <div class="toggle-divider"></div>
             <label class="toggle-section-label">Comparison<span class="help-mark" data-tooltip="Switch between evaluation runs. Line breaks are synchronized when references match.">?</span></label>
-            {%- for ds_name in dataset_names %}
-            <label class="radio-label"><input type="radio" name="dataset-toggle" value="{{ dataset_css_names[loop.index0] }}"{% if loop.first %} checked{% endif %}>{{ ds_name }}</label>
+            {%- for ds_name in evaluation_names %}
+            <label class="radio-label"><input type="radio" name="evaluation-toggle" value="{{ evaluation_css_names[loop.index0] }}"{% if loop.first %} checked{% endif %}>{{ ds_name }}</label>
             {%- endfor %}
             {%- endif %}
         </div>
@@ -395,14 +395,14 @@
             });
             document.body.classList.toggle("surface-view", !document.getElementById("surface-toggle").checked);
 
-            {%- if multi_dataset %}
-            var datasetRadios = document.querySelectorAll('input[name="dataset-toggle"]');
-            datasetRadios.forEach(function(radio) {
+            {%- if multi_evaluation %}
+            var evaluationRadios = document.querySelectorAll('input[name="evaluation-toggle"]');
+            evaluationRadios.forEach(function(radio) {
                 radio.addEventListener("change", function() {
-                    {%- for css_name in dataset_css_names %}
-                    document.body.classList.remove("dataset-{{ css_name }}");
+                    {%- for css_name in evaluation_css_names %}
+                    document.body.classList.remove("evaluation-{{ css_name }}");
                     {%- endfor %}
-                    document.body.classList.add("dataset-" + this.value);
+                    document.body.classList.add("evaluation-" + this.value);
                 });
             });
             {%- endif %}

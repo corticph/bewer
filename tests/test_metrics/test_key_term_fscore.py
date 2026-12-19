@@ -2,7 +2,7 @@
 
 import pytest
 
-from bewer import Dataset, Vocabulary, get_config
+from bewer import Evaluation, Vocabulary, get_config
 from bewer.metrics.key_term.key_term_fscore import KeyTermFScore, KeyTermFScore_
 
 
@@ -10,106 +10,106 @@ class TestKeyTermFScoreExampleMetric:
     """Tests for KeyTermFScore_ (ExampleMetric) class."""
 
     @pytest.fixture
-    def dataset_perfect(self):
-        """Dataset where key term is correctly transcribed (TP=1, FN=0, FP=0)."""
+    def evaluation_perfect(self):
+        """Evaluation where key term is correctly transcribed (TP=1, FN=0, FP=0)."""
         config = get_config("base").clone().add_vocabulary(Vocabulary(name="animals", terms=["fox"]))
-        dataset = Dataset(config=config)
-        dataset.add(
+        evaluation = Evaluation(config=config)
+        evaluation.add(
             ref="the fox jumps",
             hyp="the fox jumps",
         )
-        return dataset
+        return evaluation
 
     @pytest.fixture
-    def dataset_all_fn(self):
-        """Dataset where key term is in ref but absent from hyp (TP=0, FN=1, FP=0)."""
+    def evaluation_all_fn(self):
+        """Evaluation where key term is in ref but absent from hyp (TP=0, FN=1, FP=0)."""
         config = get_config("base").clone().add_vocabulary(Vocabulary(name="animals", terms=["fox"]))
-        dataset = Dataset(config=config)
-        dataset.add(
+        evaluation = Evaluation(config=config)
+        evaluation.add(
             ref="the fox jumps",
             hyp="the dog jumps",
         )
-        return dataset
+        return evaluation
 
     @pytest.fixture
-    def dataset_partial_recall(self):
-        """Dataset with two ref key terms, one correct (TP=1, FN=1, FP=0)."""
+    def evaluation_partial_recall(self):
+        """Evaluation with two ref key terms, one correct (TP=1, FN=1, FP=0)."""
         config = get_config("base").clone().add_vocabulary(Vocabulary(name="animals", terms=["fox", "rabbit"]))
-        dataset = Dataset(config=config)
-        dataset.add(
+        evaluation = Evaluation(config=config)
+        evaluation.add(
             ref="fox and rabbit",
             hyp="fox and hamster",
         )
-        return dataset
+        return evaluation
 
     @pytest.fixture
-    def dataset_partial_precision(self):
-        """Dataset where ref has key term once but hyp has it twice (TP=1, FN=0, FP=1)."""
+    def evaluation_partial_precision(self):
+        """Evaluation where ref has key term once but hyp has it twice (TP=1, FN=0, FP=1)."""
         config = get_config("base").clone().add_vocabulary(Vocabulary(name="animals", terms=["fox"]))
-        dataset = Dataset(config=config)
-        dataset.add(
+        evaluation = Evaluation(config=config)
+        evaluation.add(
             ref="the fox jumps",
             hyp="the fox fox jumps",
         )
-        return dataset
+        return evaluation
 
-    def test_value_perfect(self, dataset_perfect):
+    def test_value_perfect(self, evaluation_perfect):
         """Test KTF = 1.0 when TP=1, FN=0, FP=0."""
-        example = dataset_perfect[0]
+        example = evaluation_perfect.examples[0]
         key_term_fscore = example.metrics.key_term_fscore(vocab="animals")
         assert key_term_fscore.value == 1.0
 
-    def test_value_all_fn(self, dataset_all_fn):
+    def test_value_all_fn(self, evaluation_all_fn):
         """Test KTF = 0.0 when TP=0, FN=1, FP=0."""
-        example = dataset_all_fn[0]
+        example = evaluation_all_fn.examples[0]
         key_term_fscore = example.metrics.key_term_fscore(vocab="animals")
         assert key_term_fscore.value == 0.0
 
     def test_value_zero_denominator(self):
         """Test KTF = 0.0 when TP=FN=FP=0 (key term not found in ref or hyp)."""
         config = get_config("base").clone().add_vocabulary(Vocabulary(name="animals", terms=["fox"]))
-        dataset = Dataset(config=config)
-        dataset.add(
+        evaluation = Evaluation(config=config)
+        evaluation.add(
             ref="hello world",
             hyp="hello world",
         )
-        example = dataset[0]
+        example = evaluation.examples[0]
         key_term_fscore = example.metrics.key_term_fscore(vocab="animals")
         assert key_term_fscore.value == 0.0
 
-    def test_partial_recall_full_precision(self, dataset_partial_recall):
+    def test_partial_recall_full_precision(self, evaluation_partial_recall):
         """Test F1 = 2/3 when TP=1, FN=1, FP=0 (full precision, partial recall)."""
-        example = dataset_partial_recall[0]
+        example = evaluation_partial_recall.examples[0]
         key_term_fscore = example.metrics.key_term_fscore(vocab="animals")
         # F1 = 2*1 / (2*1 + 1*1 + 0) = 2/3
         assert key_term_fscore.value == pytest.approx(2 / 3)
 
-    def test_full_recall_partial_precision(self, dataset_partial_precision):
+    def test_full_recall_partial_precision(self, evaluation_partial_precision):
         """Test F1 = 2/3 when TP=1, FN=0, FP=1 (full recall, partial precision)."""
-        example = dataset_partial_precision[0]
+        example = evaluation_partial_precision.examples[0]
         key_term_fscore = example.metrics.key_term_fscore(vocab="animals")
         # F1 = 2*1 / (2*1 + 1*0 + 1) = 2/3
         assert key_term_fscore.value == pytest.approx(2 / 3)
 
-    def test_beta_greater_than_one_weights_recall(self, dataset_partial_precision):
+    def test_beta_greater_than_one_weights_recall(self, evaluation_partial_precision):
         """Test that beta=2 gives a higher score than beta=0.5 when FP > 0 and FN = 0."""
-        example = dataset_partial_precision[0]
+        example = evaluation_partial_precision.examples[0]
         # TP=1, FN=0, FP=1: beta=2 penalises FP less → higher score
         ktf_beta2 = example.metrics.key_term_fscore(vocab="animals", beta=2.0)
         ktf_beta05 = example.metrics.key_term_fscore(vocab="animals", beta=0.5)
         assert ktf_beta2.value > ktf_beta05.value
 
-    def test_beta_less_than_one_weights_precision(self, dataset_partial_recall):
+    def test_beta_less_than_one_weights_precision(self, evaluation_partial_recall):
         """Test that beta=0.5 gives a higher score than beta=2 when FN > 0 and FP = 0."""
-        example = dataset_partial_recall[0]
+        example = evaluation_partial_recall.examples[0]
         # TP=1, FN=1, FP=0: beta=0.5 penalises FN less → higher score
         ktf_beta05 = example.metrics.key_term_fscore(vocab="animals", beta=0.5)
         ktf_beta2 = example.metrics.key_term_fscore(vocab="animals", beta=2.0)
         assert ktf_beta05.value > ktf_beta2.value
 
-    def test_beta_one_equals_harmonic_mean(self, dataset_partial_precision):
+    def test_beta_one_equals_harmonic_mean(self, evaluation_partial_precision):
         """Test that KTF(beta=1) equals the harmonic mean of KTP and KTR."""
-        example = dataset_partial_precision[0]
+        example = evaluation_partial_precision.examples[0]
         key_term_fscore = example.metrics.key_term_fscore(vocab="animals")
         key_term_precision = example.metrics.key_term_precision(vocab="animals")
         key_term_recall = example.metrics.key_term_recall(vocab="animals")
@@ -119,49 +119,49 @@ class TestKeyTermFScoreExampleMetric:
         assert key_term_fscore.value == pytest.approx(expected)
 
 
-class TestKeyTermFScoreDatasetMetric:
-    """Tests for KeyTermFScore (dataset-level Metric) class."""
+class TestKeyTermFScoreEvaluationMetric:
+    """Tests for KeyTermFScore (evaluation-level Metric) class."""
 
     @pytest.fixture
-    def mixed_dataset(self):
-        """Dataset with one correct example and one missed key term."""
+    def mixed_evaluation(self):
+        """Evaluation with one correct example and one missed key term."""
         config = get_config("base").clone().add_vocabulary(Vocabulary(name="animals", terms=["fox", "rabbit"]))
-        dataset = Dataset(config=config)
-        dataset.add(
+        evaluation = Evaluation(config=config)
+        evaluation.add(
             ref="the fox jumps",
             hyp="the fox jumps",
         )
-        dataset.add(
+        evaluation.add(
             ref="the rabbit runs",
             hyp="the dog runs",
         )
-        return dataset
+        return evaluation
 
     def test_value_all_correct(self):
         """Test KTF = 1.0 when all key terms are correctly transcribed."""
         config = get_config("base").clone().add_vocabulary(Vocabulary(name="animals", terms=["fox", "rabbit"]))
-        dataset = Dataset(config=config)
-        dataset.add(ref="the fox", hyp="the fox")
-        dataset.add(ref="the rabbit", hyp="the rabbit")
-        key_term_fscore = dataset.metrics.key_term_fscore(vocab="animals")
+        evaluation = Evaluation(config=config)
+        evaluation.add(ref="the fox", hyp="the fox")
+        evaluation.add(ref="the rabbit", hyp="the rabbit")
+        key_term_fscore = evaluation.metrics.key_term_fscore(vocab="animals")
         assert key_term_fscore.value == 1.0
 
-    def test_value_calculation(self, mixed_dataset):
-        """Test dataset-level KTF formula: (1+β²)·TP / ((1+β²)·TP + β²·FN + FP)."""
-        key_term_fscore = mixed_dataset.metrics.key_term_fscore(vocab="animals")
+    def test_value_calculation(self, mixed_evaluation):
+        """Test evaluation-level KTF formula: (1+β²)·TP / ((1+β²)·TP + β²·FN + FP)."""
+        key_term_fscore = mixed_evaluation.metrics.key_term_fscore(vocab="animals")
         # TP=1, FN=1, FP=0. F1 = 2*1 / (2*1 + 1*1 + 0) = 2/3
         assert key_term_fscore.value == pytest.approx(2 / 3)
 
-    def test_empty_dataset(self):
+    def test_empty_evaluation(self):
         """Test KTF raises ValueError for unknown vocab."""
-        dataset = Dataset()
-        with pytest.raises(ValueError, match="not found in dataset config vocabularies"):
-            dataset.metrics.key_term_fscore(vocab="animals").value
+        evaluation = Evaluation()
+        with pytest.raises(ValueError, match="not found in evaluation config vocabularies"):
+            evaluation.metrics.key_term_fscore(vocab="animals").value
 
-    def test_beta_affects_value(self, mixed_dataset):
-        """Test that changing beta changes the dataset-level score."""
-        ktf_f1 = mixed_dataset.metrics.key_term_fscore(vocab="animals", beta=1.0)
-        ktf_f2 = mixed_dataset.metrics.key_term_fscore(vocab="animals", beta=2.0)
+    def test_beta_affects_value(self, mixed_evaluation):
+        """Test that changing beta changes the evaluation-level score."""
+        ktf_f1 = mixed_evaluation.metrics.key_term_fscore(vocab="animals", beta=1.0)
+        ktf_f2 = mixed_evaluation.metrics.key_term_fscore(vocab="animals", beta=2.0)
         assert ktf_f1.value != ktf_f2.value
 
 
@@ -190,7 +190,7 @@ class TestKeyTermFScoreMetricAttributes:
     def test_beta_in_short_name(self):
         """Test that beta parameter appears in the metric short name."""
         config = get_config("base").clone().add_vocabulary(Vocabulary(name="animals", terms=["fox"]))
-        dataset = Dataset(config=config)
-        dataset.add(ref="the fox", hyp="the fox")
-        key_term_fscore = dataset.metrics.key_term_fscore(vocab="animals", beta=2.0)
+        evaluation = Evaluation(config=config)
+        evaluation.add(ref="the fox", hyp="the fox")
+        key_term_fscore = evaluation.metrics.key_term_fscore(vocab="animals", beta=2.0)
         assert "beta=2.0" in key_term_fscore.short_name

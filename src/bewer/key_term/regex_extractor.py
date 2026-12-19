@@ -1,7 +1,7 @@
 """Regex-based vocabulary extractors.
 
 A :class:`RegexExtractor` is a reusable :data:`~bewer.key_term.vocabulary.ExtractorFn`: a
-callable ``(dataset) -> Iterable[str]`` that scans each example's reference and hypothesis and
+callable ``(evaluation) -> Iterable[str]`` that scans each example's reference and hypothesis and
 returns every token whose surface form fully matches a configured regular expression. It is the
 generic building block behind metric-specific extractors such as
 :data:`~bewer.key_term.orthographically_complex_term_extractor.ORTHOGRAPHICALLY_COMPLEX_TERM_DEFAULT_PATTERN`.
@@ -36,7 +36,7 @@ from typing import TYPE_CHECKING, Optional, Union
 import regex
 
 if TYPE_CHECKING:
-    from bewer.core.dataset import Dataset
+    from bewer.core.evaluation import Evaluation
     from bewer.core.text import Text, TokenList
 
 __all__ = ["RegexExtractor", "match_token_regex"]
@@ -58,9 +58,9 @@ def match_token_regex(tokens: "TokenList", pattern: "regex.Pattern") -> list[sli
 
 
 class RegexExtractor:
-    """Extract terms from a dataset's texts by full-matching tokens against a regex.
+    """Extract terms from an evaluation's texts by full-matching tokens against a regex.
 
-    Instances are :data:`~bewer.key_term.vocabulary.ExtractorFn` callables: ``extractor(dataset)``
+    Instances are :data:`~bewer.key_term.vocabulary.ExtractorFn` callables: ``extractor(evaluation)``
     returns the set of distinct terms whose tokens fully match the pattern, ready to register via
     ``Vocabulary(name, extractors=[extractor])``. Both references and hypotheses are scanned (see
     the module docstring for why).
@@ -89,10 +89,10 @@ class RegexExtractor:
         """The compiled pattern each token is full-matched against."""
         return self._pattern
 
-    def __call__(self, dataset: "Dataset") -> set[str]:
-        """Return the set of distinct terms matching the pattern across ``dataset``'s references and hypotheses."""
+    def __call__(self, evaluation: "Evaluation") -> set[str]:
+        """Return the set of distinct terms matching the pattern across ``evaluation``'s references and hypotheses."""
         terms: set[str] = set()
-        for example in dataset:
+        for example in evaluation.examples:
             for text in (example.ref, example.hyp):
                 tokens = text.tokens
                 terms.update(self._term_string(text, tokens, span) for span in match_token_regex(tokens, self._pattern))

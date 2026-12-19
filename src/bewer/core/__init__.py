@@ -1,10 +1,10 @@
-from bewer.core.dataset import Dataset, TextList, TextTokenList
+from bewer.core.evaluation import Evaluation, TextList, TextTokenList
 from bewer.core.example import Example
 from bewer.core.text import Text, TextType, TokenList
 from bewer.core.token import Token
 
 __all__ = [
-    "Dataset",
+    "Evaluation",
     "TextList",
     "TextTokenList",
     "Example",

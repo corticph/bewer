@@ -19,7 +19,7 @@ make install  # Install dependencies with Poetry and set up pre-commit hooks
 ```bash
 make test                    # Run full test suite with coverage reports
 poetry run pytest tests/     # Run all tests
-poetry run pytest tests/test_core/test_dataset.py  # Run specific test file
+poetry run pytest tests/test_core/test_evaluation.py  # Run specific test file
 poetry run pytest tests/test_metrics/ -k "test_wer"  # Run tests matching pattern
 ```
 
@@ -45,11 +45,11 @@ poetry run twine check dist/*  # Validate built packages
 
 ### Core Components
 
-**Dataset** (`src/bewer/core/dataset.py`)
+**Evaluation** (`src/bewer/core/evaluation.py`)
 - Main entry point for the framework
-- Manages collections of Examples and provides lazy metric computation
+- Holds a collection of Examples and provides lazy metric computation; exposes them as an immutable `ExampleList` via the `examples` property (an Evaluation is not a container: index, iterate and take `len` on `evaluation.examples`, not on the Evaluation)
 - Supports loading data from CSV, pandas DataFrames (with planned HuggingFace support)
-- Configuration system based on BewerConfig (regular class, frozen on registration or dataset construction) with Python configs
+- Configuration system based on BewerConfig (regular class, frozen on registration or evaluation construction) with Python configs
 
 **Example** (`src/bewer/core/example.py`)
 - Represents a single reference-hypothesis pair
@@ -74,10 +74,10 @@ poetry run twine check dist/*  # Validate built packages
 ### Metrics System
 
 **MetricCollection** (`src/bewer/metrics/base.py`)
-- Provides attribute-based access to metrics: `dataset.metrics.wer.value`
+- Provides attribute-based access to metrics: `evaluation.metrics.wer.value`
 - Lazy computation: metrics computed on first access
 - Automatic caching to avoid recomputation
-- Supports both dataset-level and example-level metrics
+- Supports both evaluation-level and example-level metrics
 
 **Declaring metric properties and dependencies** (`src/bewer/metrics/base.py`)
 - `@metric_property(type=...)` takes a `MetricPropertyType` (a `StrEnum`) member or its string value: `"value"`, `"main"` (also a value), `"dependency"` or `"alignment"` (a dependency on an alignment metric). `.is_value` and `.is_dependency` on the member hold these "also a" rules. Without `type` it is an internal cached property.
@@ -94,7 +94,7 @@ poetry run twine check dist/*  # Validate built packages
 - `key_term/`: Key term recall/precision/F-score/CER/etc. (`key_term_recall.py`, `key_term_precision.py`, `key_term_fscore.py`, `key_term_fpr.py`, `key_term_cer.py`, `relaxed_key_term_recall.py`, `key_term_error_rate.py`); B-WER (`b_wer.py`) and U-WER (`u_wer.py`) — WER on words in/out of a `Vocabulary` (Le et al., 2021 contextual-biasing protocol), both delegating to the shared hidden `_bu_wer_outcomes` (`_bu_wer_outcomes.py`); shared outcomes (`_kt_outcomes.py`, `_rkt_outcomes.py`)
 - `hallucination/`: Insertion rate (`insertion_rate.py`) — counts insertions in contiguous runs of length >= `min_run_length` (default 1), normalized by reference token count. `min_run_length>=2` counts only burst runs (hallucination signal). `alignment` parameter selects backend (`'levenshtein'` or `'error_align'`). Example insertion rate (`example_insertion_rate.py`) — per-example variant.
 - `summary/`: Summary metric (`summary.py`)
-- Orthographically-complex term metrics are not registered as dedicated metrics: run any key-term metric on them by splatting the `ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS` preset from `bewer.metric_presets` into the factory call (e.g. `dataset.metrics.key_term_recall(**ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS)`). The preset carries the `orthographically_complex_terms` vocabulary, auto-extracted from references and hypotheses (acronyms, alphanumerics, hyphen compounds; e.g. `MRI`, `HbA1c`, `CT-scan`), the `orthographically_complex_term` tokenizer (no hyphen split) and the `cased` normalizer (no lowercasing), all defined in the base config.
+- Orthographically-complex term metrics are not registered as dedicated metrics: run any key-term metric on them by splatting the `ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS` preset from `bewer.metric_presets` into the factory call (e.g. `evaluation.metrics.key_term_recall(**ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS)`). The preset carries the `orthographically_complex_terms` vocabulary, auto-extracted from references and hypotheses (acronyms, alphanumerics, hyphen compounds; e.g. `MRI`, `HbA1c`, `CT-scan`), the `orthographically_complex_term` tokenizer (no hyphen split) and the `cased` normalizer (no lowercasing), all defined in the base config.
 
 ### Key Term Package (`src/bewer/key_term/`)
 
@@ -127,7 +127,7 @@ Groups all key-term machinery:
 
 ## Configuration System
 
-Configuration is managed through `BewerConfig` (a regular class, frozen on registration or dataset construction) and Python configs:
+Configuration is managed through `BewerConfig` (a regular class, frozen on registration or evaluation construction) and Python configs:
 
 - Config class: `src/bewer/configs/config.py` — `BewerConfig`, `get_config()`
 - Configs: `src/bewer/configs/{base,en,da,de,fr}.py` — built-in config presets, each defined as a module-level constant and registered via `CONFIG_REGISTRY.register(name, config)`
@@ -135,7 +135,7 @@ Configuration is managed through `BewerConfig` (a regular class, frozen on regis
 - Extensible: users can provide custom `BewerConfig` instances or register custom configs
 - Language configs extend `BASE_CONFIG` via the `extends` keyword argument
 - Vocabularies are attached to configs via `config.add_vocabulary(vocab)` (requires `.clone()` first if the config is frozen)
-- `ConfigFrozenError` raised on mutation of a frozen config; `DatasetFrozenError` and `VocabularyFrozenError` for the other freezable objects
+- `ConfigFrozenError` raised on mutation of a frozen config; `EvaluationFrozenError` and `VocabularyFrozenError` for the other freezable objects
 
 Example config structure:
 ```python

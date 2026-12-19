@@ -278,7 +278,7 @@ class Alignment(tuple["Op", ...]):
         """Render multiple alignments with synchronized line breaks.
 
         Args:
-            alignments: List of alignments (one per dataset) for the same example.
+            alignments: List of alignments (one per evaluation) for the same example.
             color_scheme (type[HTMLAlignmentColors]): Color scheme for display.
             key_term_matches: Per-alignment reference-side key term matches to
                 highlight (entry ``i`` parallels ``alignments[i]``). ``None``

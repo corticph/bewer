@@ -2,7 +2,7 @@
 
 import regex as re
 
-from bewer import Dataset
+from bewer import Evaluation
 from bewer.core.token import Token
 
 
@@ -122,18 +122,18 @@ class TestTokenEquality:
 class TestTokenInctx:
     """Tests for Token.inctx() context extraction."""
 
-    def test_inctx_with_dataset_context(self, sample_dataset):
-        """Test inctx with proper context from dataset."""
-        example = sample_dataset[1]  # "the quick brown fox"
+    def test_inctx_with_evaluation_context(self, sample_evaluation):
+        """Test inctx with proper context from evaluation."""
+        example = sample_evaluation.examples[1]  # "the quick brown fox"
         tokens = example.ref.tokens
         token = tokens[1]  # "quick"
 
         ctx = token.inctx(width=5, highlight=False, add_ellipsis=True)
         assert "quick" in ctx
 
-    def test_inctx_without_ellipsis(self, sample_dataset):
+    def test_inctx_without_ellipsis(self, sample_evaluation):
         """Test inctx without ellipsis."""
-        example = sample_dataset[0]  # "hello world"
+        example = sample_evaluation.examples[0]  # "hello world"
         tokens = example.ref.tokens
         token = tokens[0]  # "hello"
 
@@ -178,10 +178,10 @@ class TestTokenInctx:
     @staticmethod
     def _nfc_text():
         """A Text whose standardization (NFC) shortens the string by three characters."""
-        dataset = Dataset("en")
+        evaluation = Evaluation("en")
         source = "cafe\u0301 latte and re\u0301sume\u0301 words here"
-        dataset.add(ref=source, hyp=source)
-        return dataset[0].ref
+        evaluation.add(ref=source, hyp=source)
+        return evaluation.examples[0].ref
 
 
 class TestTokenRepr:

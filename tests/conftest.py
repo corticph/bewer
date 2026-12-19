@@ -3,7 +3,7 @@
 import pytest
 
 from bewer.configs import CONFIG_REGISTRY
-from bewer.core.dataset import Dataset
+from bewer.core.evaluation import Evaluation
 
 
 class StubParent:
@@ -28,23 +28,23 @@ def stub_parent():
 @pytest.fixture
 def config():
     """The default BewerConfig, for constructing core objects standalone."""
-    return Dataset().config
+    return Evaluation().config
 
 
 @pytest.fixture
-def sample_dataset():
-    """Create a Dataset with a few ref/hyp pairs for testing."""
-    dataset = Dataset()
-    dataset.add("hello world", "hello world")
-    dataset.add("the quick brown fox", "the quick brown dog")
-    dataset.add("testing one two three", "testing one two")
-    return dataset
+def sample_evaluation():
+    """Create a Evaluation with a few ref/hyp pairs for testing."""
+    evaluation = Evaluation()
+    evaluation.add("hello world", "hello world")
+    evaluation.add("the quick brown fox", "the quick brown dog")
+    evaluation.add("testing one two three", "testing one two")
+    return evaluation
 
 
 @pytest.fixture
-def sample_example(sample_dataset):
+def sample_example(sample_evaluation):
     """Create a single Example object for testing."""
-    return sample_dataset[0]
+    return sample_evaluation.examples[0]
 
 
 @pytest.fixture
@@ -60,27 +60,27 @@ def sample_tokens(sample_text):
 
 
 @pytest.fixture
-def empty_dataset():
-    """Create an empty Dataset for testing edge cases."""
-    return Dataset()
+def empty_evaluation():
+    """Create an empty Evaluation for testing edge cases."""
+    return Evaluation()
 
 
 @pytest.fixture
-def dataset_with_errors():
-    """Create a Dataset where all hypotheses differ from references."""
-    dataset = Dataset()
-    dataset.add("hello", "goodbye")
-    dataset.add("world", "earth")
-    return dataset
+def evaluation_with_errors():
+    """Create a Evaluation where all hypotheses differ from references."""
+    evaluation = Evaluation()
+    evaluation.add("hello", "goodbye")
+    evaluation.add("world", "earth")
+    return evaluation
 
 
 @pytest.fixture
-def dataset_perfect_match():
-    """Create a Dataset where all hypotheses match references perfectly."""
-    dataset = Dataset()
-    dataset.add("hello world", "hello world")
-    dataset.add("test phrase", "test phrase")
-    return dataset
+def evaluation_perfect_match():
+    """Create a Evaluation where all hypotheses match references perfectly."""
+    evaluation = Evaluation()
+    evaluation.add("hello world", "hello world")
+    evaluation.add("test phrase", "test phrase")
+    return evaluation
 
 
 @pytest.fixture

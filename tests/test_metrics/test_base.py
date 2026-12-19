@@ -5,7 +5,7 @@ from typing import Literal
 
 import pytest
 
-from bewer import Dataset, Vocabulary
+from bewer import Evaluation, Vocabulary
 from bewer.metrics.base import (
     METRIC_REGISTRY,
     DependencyEdge,
@@ -24,10 +24,10 @@ from bewer.metrics.base import (
 class TestMetricPropertyDecorator:
     """Tests for the metric_property decorator."""
 
-    def test_metric_property_caches_result(self, sample_dataset):
+    def test_metric_property_caches_result(self, sample_evaluation):
         """Test that metric_property caches computed values."""
         # Access WER metric multiple times
-        wer = sample_dataset.metrics.wer()
+        wer = sample_evaluation.metrics.wer()
         value1 = wer.value
         value2 = wer.value
         assert value1 == value2
@@ -378,38 +378,38 @@ class TestDependencyDeclaration:
             "_undeclared": DependencyEdge(type="dependency", targets=None),
         }
 
-    def test_plain_override_of_inherited_dependency(self, sample_dataset, register_probe):
+    def test_plain_override_of_inherited_dependency(self, sample_evaluation, register_probe):
         """A plain property that overrides an inherited dependency has unknown targets and still builds."""
         from bewer.metrics.general.wil import WIL
 
         class Probe(WIL):
             @property
             def _wip(self):
-                return self.dataset.metrics.wip()
+                return self.evaluation.metrics.wip()
 
         assert Probe.dependencies() == {"_wip": DependencyEdge(type="dependency", targets=None)}
         register_probe("_probe_plain_override", Probe)
-        assert sample_dataset.metrics.get("_probe_plain_override")()._wip is sample_dataset.metrics.wip()
+        assert sample_evaluation.metrics.get("_probe_plain_override")()._wip is sample_evaluation.metrics.wip()
 
-    def test_builds_target_with_owner_pipeline_and_forwarded_params(self, sample_dataset):
+    def test_builds_target_with_owner_pipeline_and_forwarded_params(self, sample_evaluation):
         """The built dependency is the shared instance for the owner's pipeline and params."""
-        config = sample_dataset.config.clone().add_vocabulary(Vocabulary(name="terms", terms=["quick"]))
-        dataset = Dataset(config=config)
-        dataset.add("the quick brown fox", "the quick brown dog")
-        ktr = dataset.metrics.key_term_recall(vocab="terms", partial_credit=True)
-        expected = dataset.metrics._kt_outcomes(
+        config = sample_evaluation.config.clone().add_vocabulary(Vocabulary(name="terms", terms=["quick"]))
+        evaluation = Evaluation(config=config)
+        evaluation.add("the quick brown fox", "the quick brown dog")
+        ktr = evaluation.metrics.key_term_recall(vocab="terms", partial_credit=True)
+        expected = evaluation.metrics._kt_outcomes(
             vocab="terms", allow_subset_matches=False, partial_credit=True, tokenizer="key_term"
         )
         assert ktr._kt_outcomes is expected
 
-    def test_builds_selected_target(self, sample_dataset):
+    def test_builds_selected_target(self, sample_evaluation):
         """selected_by builds the metric named by the param value."""
-        levenshtein_rate = sample_dataset.metrics.insertion_rate()
-        error_align_rate = sample_dataset.metrics.insertion_rate(alignment="error_align")
-        assert levenshtein_rate._alignment is sample_dataset.metrics.levenshtein()
-        assert error_align_rate._alignment is sample_dataset.metrics.error_align()
+        levenshtein_rate = sample_evaluation.metrics.insertion_rate()
+        error_align_rate = sample_evaluation.metrics.insertion_rate(alignment="error_align")
+        assert levenshtein_rate._alignment is sample_evaluation.metrics.levenshtein()
+        assert error_align_rate._alignment is sample_evaluation.metrics.error_align()
 
-    def test_unregistered_target_raises_on_construction(self, sample_dataset, register_probe):
+    def test_unregistered_target_raises_on_construction(self, sample_evaluation, register_probe):
         """A target missing from the registry fails when the metric is built, not on first access."""
 
         class Probe(Metric):
@@ -418,9 +418,9 @@ class TestDependencyDeclaration:
 
         register_probe("_probe_missing", Probe)
         with pytest.raises(ValueError, match="Probe._missing depends on unregistered metric '_no_such_metric'"):
-            sample_dataset.metrics.get("_probe_missing")()
+            sample_evaluation.metrics.get("_probe_missing")()
 
-    def test_forward_unknown_to_owner_raises(self, sample_dataset, register_probe):
+    def test_forward_unknown_to_owner_raises(self, sample_evaluation, register_probe):
         """Forwarding a param the owner does not have is an error."""
 
         class Probe(Metric):
@@ -429,9 +429,9 @@ class TestDependencyDeclaration:
 
         register_probe("_probe_forward_owner", Probe)
         with pytest.raises(ValueError, match=r"Probe._wip forwards \['vocab'\], which Probe does not accept"):
-            sample_dataset.metrics.get("_probe_forward_owner")()
+            sample_evaluation.metrics.get("_probe_forward_owner")()
 
-    def test_forward_unknown_to_target_raises(self, sample_dataset, register_probe):
+    def test_forward_unknown_to_target_raises(self, sample_evaluation, register_probe):
         """Forwarding a param the target does not accept is an error."""
 
         @dataclass
@@ -445,9 +445,9 @@ class TestDependencyDeclaration:
 
         register_probe("_probe_forward_target", Probe)
         with pytest.raises(ValueError, match=r"Probe._wip forwards \['vocab'\], which target WIP does not accept"):
-            sample_dataset.metrics.get("_probe_forward_target")()
+            sample_evaluation.metrics.get("_probe_forward_target")()
 
-    def test_cycle_raises(self, sample_dataset, register_probe):
+    def test_cycle_raises(self, sample_evaluation, register_probe):
         """A dependency cycle is reported with its chain."""
 
         class ProbeA(Metric):
@@ -461,7 +461,7 @@ class TestDependencyDeclaration:
         register_probe("_probe_cycle_a", ProbeA)
         register_probe("_probe_cycle_b", ProbeB)
         with pytest.raises(ValueError, match="Dependency cycle: ProbeA -> ProbeB -> ProbeA"):
-            sample_dataset.metrics.get("_probe_cycle_a")()
+            sample_evaluation.metrics.get("_probe_cycle_a")()
 
     def test_all_registered_graphs_are_valid(self):
         """Every built-in metric's static dependency graph checks cleanly."""
@@ -561,47 +561,47 @@ class TestMetricRegistryRegisterMetric:
 class TestMetricCollection:
     """Tests for MetricCollection class."""
 
-    def test_get_registered_metric(self, sample_dataset):
+    def test_get_registered_metric(self, sample_evaluation):
         """Test getting a registered metric factory."""
-        wer_factory = sample_dataset.metrics.get("wer")
+        wer_factory = sample_evaluation.metrics.get("wer")
         assert wer_factory is not None
         assert callable(wer_factory)
 
-    def test_get_unregistered_metric_raises(self, sample_dataset):
+    def test_get_unregistered_metric_raises(self, sample_evaluation):
         """Test getting unregistered metric raises AttributeError."""
         with pytest.raises(AttributeError, match="not found"):
-            sample_dataset.metrics.get("nonexistent_metric")
+            sample_evaluation.metrics.get("nonexistent_metric")
 
-    def test_getattr_works_like_get(self, sample_dataset):
+    def test_getattr_works_like_get(self, sample_evaluation):
         """Test that attribute access works like get()."""
-        wer_factory = sample_dataset.metrics.wer
+        wer_factory = sample_evaluation.metrics.wer
         assert wer_factory is not None
         assert callable(wer_factory)
 
-    def test_metric_cached(self, sample_dataset):
+    def test_metric_cached(self, sample_evaluation):
         """Test that metric instances are cached when called with same params."""
-        wer1 = sample_dataset.metrics.get("wer")()
-        wer2 = sample_dataset.metrics.get("wer")()
+        wer1 = sample_evaluation.metrics.get("wer")()
+        wer2 = sample_evaluation.metrics.get("wer")()
         assert wer1 is wer2
 
-    def test_invalid_pipeline_variant_raises_before_freeze(self, sample_dataset):
+    def test_invalid_pipeline_variant_raises_before_freeze(self, sample_evaluation):
         """A typo in a pipeline variant name raises ValueError and does not freeze."""
         with pytest.raises(ValueError, match="Standardizer 'nonexistent' not found"):
-            sample_dataset.metrics.wer(standardizer="nonexistent")
-        assert sample_dataset.is_frozen is False
+            sample_evaluation.metrics.wer(standardizer="nonexistent")
+        assert sample_evaluation.is_frozen is False
 
         with pytest.raises(ValueError, match="Tokenizer 'nonexistent' not found"):
-            sample_dataset.metrics.wer(tokenizer="nonexistent")
-        assert sample_dataset.is_frozen is False
+            sample_evaluation.metrics.wer(tokenizer="nonexistent")
+        assert sample_evaluation.is_frozen is False
 
         with pytest.raises(ValueError, match="Normalizer 'nonexistent' not found"):
-            sample_dataset.metrics.wer(normalizer="nonexistent")
-        assert sample_dataset.is_frozen is False
+            sample_evaluation.metrics.wer(normalizer="nonexistent")
+        assert sample_evaluation.is_frozen is False
 
-    def test_invalid_pipeline_variant_lists_available(self, sample_dataset):
+    def test_invalid_pipeline_variant_lists_available(self, sample_evaluation):
         """The error message lists available variant names."""
         with pytest.raises(ValueError, match="Available:"):
-            sample_dataset.metrics.wer(normalizer="defualt")
+            sample_evaluation.metrics.wer(normalizer="defualt")
 
 
 class TestExampleMetricCollection:
@@ -655,101 +655,101 @@ class TestListRegisteredMetrics:
 class TestMetricClass:
     """Tests for Metric base class."""
 
-    def test_metric_has_required_properties(self, sample_dataset):
+    def test_metric_has_required_properties(self, sample_evaluation):
         """Test that Metric instances have required properties."""
-        wer = sample_dataset.metrics.wer()
+        wer = sample_evaluation.metrics.wer()
         assert hasattr(wer, "short_name")
         assert hasattr(wer, "long_name")
         assert hasattr(wer, "description")
         assert hasattr(wer, "pipeline")
 
-    def test_metric_pipeline_property(self, sample_dataset):
+    def test_metric_pipeline_property(self, sample_evaluation):
         """Test that pipeline returns tuple."""
-        wer = sample_dataset.metrics.wer()
+        wer = sample_evaluation.metrics.wer()
         pipeline = wer.pipeline
         assert isinstance(pipeline, tuple)
         assert len(pipeline) == 3
 
-    def test_src_set_at_construction(self, sample_dataset):
+    def test_src_set_at_construction(self, sample_evaluation):
         """Test that the src passed at construction is stored."""
         from bewer.metrics.general.wer import WER
 
-        metric = WER(name="test_wer", src=sample_dataset)
-        assert metric.src is sample_dataset
+        metric = WER(name="test_wer", src=sample_evaluation)
+        assert metric.src is sample_evaluation
 
-    def test_init_standardizer(self, sample_dataset):
+    def test_init_standardizer(self, sample_evaluation):
         """Test that standardizer can be set via __init__."""
         from bewer.metrics.general.wer import WER
 
-        wer = WER(name="test", src=sample_dataset, standardizer="custom")
+        wer = WER(name="test", src=sample_evaluation, standardizer="custom")
         assert wer._standardizer == "custom"
 
-    def test_init_tokenizer(self, sample_dataset):
+    def test_init_tokenizer(self, sample_evaluation):
         """Test that tokenizer can be set via __init__."""
         from bewer.metrics.general.wer import WER
 
-        wer = WER(name="test", src=sample_dataset, tokenizer="custom")
+        wer = WER(name="test", src=sample_evaluation, tokenizer="custom")
         assert wer._tokenizer == "custom"
 
-    def test_init_normalizer(self, sample_dataset):
+    def test_init_normalizer(self, sample_evaluation):
         """Test that normalizer can be set via __init__."""
         from bewer.metrics.general.wer import WER
 
-        wer = WER(name="test", src=sample_dataset, normalizer="custom")
+        wer = WER(name="test", src=sample_evaluation, normalizer="custom")
         assert wer._normalizer == "custom"
 
 
 class TestMetricSequenceProtocol:
     """Tests for the Metric __len__/__iter__/__getitem__ sequence protocol."""
 
-    def test_len_matches_dataset(self, sample_dataset):
-        """len(metric) equals the number of examples in the dataset."""
-        wer = sample_dataset.metrics.wer()
-        assert len(wer) == len(sample_dataset)
+    def test_len_matches_evaluation(self, sample_evaluation):
+        """len(metric) equals the number of examples in the evaluation."""
+        wer = sample_evaluation.metrics.wer()
+        assert len(wer) == len(sample_evaluation.examples)
 
-    def test_getitem_returns_example_metric(self, sample_dataset):
+    def test_getitem_returns_example_metric(self, sample_evaluation):
         """Indexing returns the ExampleMetric for that positional example."""
         from bewer.metrics.general.wer import WER_
 
-        wer = sample_dataset.metrics.wer()
+        wer = sample_evaluation.metrics.wer()
         em = wer[0]
         assert isinstance(em, WER_)
-        assert em.example is sample_dataset[0]
+        assert em.example is sample_evaluation.examples[0]
 
-    def test_getitem_is_cached(self, sample_dataset):
+    def test_getitem_is_cached(self, sample_evaluation):
         """Repeated access returns the identical cached object."""
-        wer = sample_dataset.metrics.wer()
+        wer = sample_evaluation.metrics.wer()
         assert wer[0] is wer[0]
 
-    def test_iter_matches_getitem(self, sample_dataset):
+    def test_iter_matches_getitem(self, sample_evaluation):
         """Iteration yields the same objects (and order) as positional indexing."""
-        wer = sample_dataset.metrics.wer()
+        wer = sample_evaluation.metrics.wer()
         iterated = list(wer)
         assert len(iterated) == len(wer)
         for i, em in enumerate(iterated):
             assert em is wer[i]
 
-    def test_negative_index(self, sample_dataset):
+    def test_negative_index(self, sample_evaluation):
         """Negative indices behave like list indexing."""
-        wer = sample_dataset.metrics.wer()
+        wer = sample_evaluation.metrics.wer()
         assert wer[-1] is wer[len(wer) - 1]
 
-    def test_slice_returns_list(self, sample_dataset):
+    def test_slice_returns_list(self, sample_evaluation):
         """Slicing returns a list of ExampleMetric objects."""
-        wer = sample_dataset.metrics.wer()
+        wer = sample_evaluation.metrics.wer()
         sliced = wer[0:2]
         assert isinstance(sliced, list)
         assert len(sliced) == 2
         assert sliced[0] is wer[0]
         assert sliced[1] is wer[1]
 
-    def test_out_of_range_raises_index_error(self, sample_dataset):
+    def test_out_of_range_raises_index_error(self, sample_evaluation):
         """Out-of-range integer indices raise IndexError."""
-        wer = sample_dataset.metrics.wer()
+        wer = sample_evaluation.metrics.wer()
         with pytest.raises(IndexError):
             _ = wer[len(wer)]
 
-    def test_no_example_cls_raises_type_error(self, sample_dataset):
+    def test_no_example_cls_raises_type_error(self, sample_evaluation):
         """Metrics without an example_cls are not iterable/indexable."""
         from bewer.metrics.base import Metric
 
@@ -759,7 +759,7 @@ class TestMetricSequenceProtocol:
             description = "A metric with no example-level metric."
             example_cls = None
 
-        metric = NoExampleMetric(src=sample_dataset)
+        metric = NoExampleMetric(src=sample_evaluation)
         with pytest.raises(TypeError):
             len(metric)
         with pytest.raises(TypeError):
@@ -830,16 +830,16 @@ class TestFormatRegisteredParams:
 class TestListMetricsIncludesParams:
     """list_metrics() surfaces the parameter summary."""
 
-    def test_params_appear_in_the_table(self, capsys, sample_dataset):
+    def test_params_appear_in_the_table(self, capsys, sample_evaluation):
         """The rendered table contains a Params column and the summaries."""
-        sample_dataset.metrics.list_metrics()
+        sample_evaluation.metrics.list_metrics()
         out = capsys.readouterr().out
 
         assert "Params" in out
         assert "required parameter" in out  # the caption explaining '*'
 
     def test_params_shown_once_per_metric(self, capsys):
-        """The summary is attached to the dataset row, not repeated on the example row.
+        """The summary is attached to the evaluation row, not repeated on the example row.
 
         Renders one two-level row directly with a short value, so the assertion cannot be
         defeated by the cell wrapping at the console's width.

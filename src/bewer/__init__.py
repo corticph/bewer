@@ -9,7 +9,7 @@ from bewer import preprocessing as preprocessing
 from bewer import reporting as reporting
 from bewer.configs import CONFIG_REGISTRY
 from bewer.configs.config import BewerConfig, ConfigFrozenError, get_config
-from bewer.core.dataset import Dataset, DatasetFrozenError
+from bewer.core.evaluation import Evaluation, EvaluationFrozenError
 from bewer.key_term.vocabulary import ExtractorFn, Vocabulary, VocabularyExtractorError, VocabularyFrozenError
 from bewer.preprocessing.context import set_pipeline
 from bewer.preprocessing.normalization import Transform
@@ -20,8 +20,8 @@ except PackageNotFoundError:
     __version__ = "0.0.0"
 
 __all__ = [
-    "Dataset",
-    "DatasetFrozenError",
+    "Evaluation",
+    "EvaluationFrozenError",
     "ConfigFrozenError",
     "Vocabulary",
     "VocabularyExtractorError",

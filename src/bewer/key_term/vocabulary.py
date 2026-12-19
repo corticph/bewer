@@ -7,13 +7,13 @@ from bewer.key_term.key_term import KeyTerm
 from bewer.key_term.trie import KeyTermTrie
 
 if TYPE_CHECKING:
-    from bewer.core.dataset import Dataset
+    from bewer.core.evaluation import Evaluation
 
 __all__ = ["Vocabulary", "VocabularyExtractorError", "VocabularyFrozenError", "ExtractorFn"]
 
-# An extractor takes a Dataset and returns key term strings pulled from its examples
+# An extractor takes an Evaluation and returns key term strings pulled from its examples
 # (reference or hypothesis text). Extracted terms are treated exactly like static terms.
-ExtractorFn = Callable[["Dataset"], Iterable[str]]
+ExtractorFn = Callable[["Evaluation"], Iterable[str]]
 
 
 class VocabularyExtractorError(RuntimeError):
@@ -29,8 +29,8 @@ class Vocabulary:
     extractor functions.
 
     A vocabulary holds only its *definition*; the concrete key terms are resolved lazily
-    per dataset (extractor functions read the dataset's examples, and static terms are
-    tokenized with the dataset's pipelines). The resolved :class:`KeyTermTrie` is returned
+    per evaluation (extractor functions read the evaluation's examples, and static terms are
+    tokenized with the evaluation's pipelines). The resolved :class:`KeyTermTrie` is returned
     by :meth:`build_matcher` and cached by the caller (e.g. a metric), not by the
     Vocabulary itself.
 
@@ -39,7 +39,7 @@ class Vocabulary:
             (``metrics.key_term_recall(vocab=name)``) and label it in reports.
         terms: Optional static key terms.
         files: Optional paths to plain-text files (one term per line).
-        extractors: Optional extractor functions ``Callable[[Dataset], Iterable[str]]``.
+        extractors: Optional extractor functions ``Callable[[Evaluation], Iterable[str]]``.
     """
 
     def __init__(
@@ -115,8 +115,8 @@ class Vocabulary:
         return self.add_terms(terms)
 
     def add_extractor(self, fn: ExtractorFn) -> "Vocabulary":
-        """Add an extractor function ``Callable[[Dataset], Iterable[str]]`` whose output
-        key terms are resolved against each dataset the vocabulary is used with.
+        """Add an extractor function ``Callable[[Evaluation], Iterable[str]]`` whose output
+        key terms are resolved against each evaluation the vocabulary is used with.
         Returns self for chaining."""
         self._check_not_frozen()
         if not callable(fn):
@@ -126,12 +126,12 @@ class Vocabulary:
 
     # ---- resolution ------------------------------------------------------------------
 
-    def _resolve_terms(self, dataset: "Dataset") -> set[KeyTerm]:
-        """Resolve all sources to a deduplicated set of KeyTerm objects for ``dataset``."""
+    def _resolve_terms(self, evaluation: "Evaluation") -> set[KeyTerm]:
+        """Resolve all sources to a deduplicated set of KeyTerm objects for ``evaluation``."""
         raw: set[str] = set(self._static_terms)
         for fn in self._extractors:
             try:
-                produced = fn(dataset)
+                produced = fn(evaluation)
             except Exception as e:
                 raise VocabularyExtractorError(f"Extractor for vocabulary '{self._name}' raised an error.") from e
             if produced is None:
@@ -145,26 +145,26 @@ class Vocabulary:
                 raw.add(term)
         # KeyTerm hashes by (raw, text_type), so the set dedups extracted terms against
         # static ones by raw string — extracted terms become indistinguishable from static.
-        return {KeyTerm(term, config=dataset.config) for term in raw}
+        return {KeyTerm(term, config=evaluation.config) for term in raw}
 
     def build_matcher(
         self,
-        dataset: "Dataset",
+        evaluation: "Evaluation",
         *,
         add_capitalized: bool = False,
     ) -> KeyTermTrie:
-        """Resolve the vocabulary against ``dataset`` and return a :class:`KeyTermTrie`.
+        """Resolve the vocabulary against ``evaluation`` and return a :class:`KeyTermTrie`.
 
         Freezes the vocabulary (so its definition cannot change afterwards) and the
-        dataset (so extractors see a stable snapshot). A vocabulary with no terms
+        evaluation (so extractors see a stable snapshot). A vocabulary with no terms
         returns a trie that matches nothing — ``find_matches`` on it yields ``[]``.
 
         The caller owns the returned trie — the Vocabulary does not cache it. Metrics
         should cache the trie via ``@metric_property``.
         """
         self.freeze()
-        dataset.freeze()
-        terms = self._resolve_terms(dataset)
+        evaluation.freeze()
+        terms = self._resolve_terms(evaluation)
         return KeyTermTrie(terms, add_capitalized=add_capitalized)
 
     def __repr__(self):

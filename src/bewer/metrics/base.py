@@ -11,6 +11,7 @@ from typing import (
     Literal,
     NamedTuple,
     Optional,
+    Sequence,
     Union,
     get_args,
     get_origin,
@@ -24,7 +25,7 @@ from bewer.preprocessing.context import set_pipeline
 from bewer.reporting.python.tables import print_metric_table
 
 if TYPE_CHECKING:
-    from bewer.core.dataset import Dataset
+    from bewer.core.evaluation import Evaluation
     from bewer.core.example import Example
 
 __all__ = [
@@ -214,7 +215,7 @@ class Dependency(metric_property):
     """A metric borrowed by registry name, built from the owner's pipeline and params.
 
     Create it with :func:`dependency`. On first access it builds the target through
-    ``dataset.metrics`` with the owner's standardizer, tokenizer and normalizer, plus
+    ``evaluation.metrics`` with the owner's standardizer, tokenizer and normalizer, plus
     the forwarded params, and caches the instance like any ``metric_property``.
     """
 
@@ -273,7 +274,7 @@ class Dependency(metric_property):
         """Build the borrowed metric for one owner instance."""
         name = self.target if self.target is not None else getattr(metric.params, self.selected_by)
         forwarded = {param: getattr(metric.params, param) for param in self.forward}
-        return metric.dataset.metrics.get(name)(
+        return metric.evaluation.metrics.get(name)(
             **forwarded,
             standardizer=metric.standardizer,
             tokenizer=metric.tokenizer,
@@ -501,9 +502,9 @@ class MetricParams:
         return self._metric
 
     def validate(self) -> None:
-        """Override to validate params against the source metric/dataset.
+        """Override to validate params against the source metric/evaluation.
 
-        Called from Metric.__init__ after src is set, so self.metric.src is the Dataset.
+        Called from Metric.__init__ after src is set, so self.metric.src is the Evaluation.
         """
         pass
 
@@ -518,7 +519,7 @@ class Metric(ABC):
         self,
         name: Optional[str] = None,
         *,
-        src: "Dataset",
+        src: "Evaluation",
         standardizer: str = DEFAULT,
         tokenizer: str = DEFAULT,
         normalizer: str = DEFAULT,
@@ -528,7 +529,7 @@ class Metric(ABC):
 
         Args:
             name: Metric name. Defaults to the lowercase class name.
-            src: Dataset object for computing the metric (required).
+            src: Evaluation object for computing the metric (required).
             standardizer: Standardizer pipeline name.
             tokenizer: Tokenizer pipeline name.
             normalizer: Normalizer pipeline name.
@@ -603,12 +604,12 @@ class Metric(ABC):
         pass
 
     @property
-    def src(self) -> "Dataset":
-        """Get the parent Dataset object."""
+    def src(self) -> "Evaluation":
+        """Get the parent Evaluation object."""
         return self._src
 
     @property
-    def dataset(self) -> "Dataset":
+    def evaluation(self) -> "Evaluation":
         """Alias for src property."""
         return self._src
 
@@ -678,22 +679,33 @@ class Metric(ABC):
         self._examples[example.index] = example_metric
         return example_metric
 
+    @property
+    def _src_examples(self) -> "Sequence[Example]":
+        """The examples behind ``_src``.
+
+        Normally the evaluation's ``examples`` sequence; bootstrap shadow metrics
+        (:mod:`bewer.metrics.confidence`) instead hold a plain resampled list of
+        examples, which is returned as-is.
+        """
+        src = self._src
+        return src.examples if hasattr(src, "examples") else src
+
     def __len__(self) -> int:
         if self.example_cls is None:
             raise TypeError(f"{type(self).__name__} has no example-level metric")
-        return len(self._src)
+        return len(self._src_examples)
 
     def __iter__(self) -> "Iterator[ExampleMetric]":
         if self.example_cls is None:
             raise TypeError(f"{type(self).__name__} has no example-level metric")
-        return (self._example_metric(example) for example in self._src)
+        return (self._example_metric(example) for example in self._src_examples)
 
     def __getitem__(self, index):
         if self.example_cls is None:
             raise TypeError(f"{type(self).__name__} has no example-level metric")
         if isinstance(index, slice):
-            return [self._example_metric(ex) for ex in self._src[index]]
-        return self._example_metric(self._src[index])
+            return [self._example_metric(ex) for ex in self._src_examples[index]]
+        return self._example_metric(self._src_examples[index])
 
     def compute_confidence_interval(
         self,
@@ -717,7 +729,7 @@ class Metric(ABC):
 
         Raises:
             ValueError: if level is not in (0, 1), n_resamples < 1, the metric
-                has no main value, or the dataset is empty.
+                has no main value, or the evaluation is empty.
             TypeError: if the metric's main value is not numeric.
             NotImplementedError: if method is not "bootstrap".
         """
@@ -803,10 +815,10 @@ _PIPELINE_STAGES = (
 
 
 def _validate_pipeline_variants(resolved: dict, pipelines) -> None:
-    """Check that resolved pipeline variant names exist in the dataset's pipelines.
+    """Check that resolved pipeline variant names exist in the evaluation's pipelines.
 
     Raises ValueError with the available variant names if a name is not found.
-    Called before metric creation so a typo does not freeze the dataset.
+    Called before metric creation so a typo does not freeze the evaluation.
     """
     for stage_name, stage_attr in _PIPELINE_STAGES:
         variant = resolved.get(stage_name, DEFAULT)
@@ -818,18 +830,18 @@ def _validate_pipeline_variants(resolved: dict, pipelines) -> None:
 
 
 class MetricCollection(object):
-    """Collection of metrics for a dataset or an example.
+    """Collection of metrics for an evaluation or an example.
 
     Attributes:
-        src (Union[Dataset, Example]): The source object (dataset or example) to compute metrics for.
+        src (Union[Evaluation, Example]): The source object (evaluation or example) to compute metrics for.
         metrics (list[Metric]): A list of valid Metric objects depending on the source object.
     """
 
-    def __init__(self, src: "Dataset"):
+    def __init__(self, src: "Evaluation"):
         """Initialize the MetricCollection object.
 
         Args:
-            src (Union[Dataset, Example]): The source object (dataset or example) to compute metrics for.
+            src (Union[Evaluation, Example]): The source object (evaluation or example) to compute metrics for.
         """
         self._src = src
         self._metric_cache = {}  # (name, kwargs_key) -> Metric instance
@@ -869,7 +881,7 @@ class MetricCollection(object):
             A factory function that accepts **kwargs and returns a Metric instance.
 
         Example:
-            >>> wer_metric = dataset.metrics.get("wer")()
+            >>> wer_metric = evaluation.metrics.get("wer")()
             >>> wer_value = wer_metric.value
         """
         if name not in METRIC_REGISTRY.metric_metadata:
@@ -883,7 +895,7 @@ class MetricCollection(object):
                 cache_key = (name, self._make_cache_key(**resolved))
                 if cache_key in self._metric_cache:
                     # A cached metric only exists because a prior successful request already
-                    # froze the dataset, so the "cached implies frozen" invariant holds here.
+                    # froze the evaluation, so the "cached implies frozen" invariant holds here.
                     return self._metric_cache[cache_key]
             except TypeError as e:
                 # Find non-hashable parameters for better error message
@@ -899,12 +911,12 @@ class MetricCollection(object):
                 ) from e
 
             # Create new metric instance. This may raise on invalid/missing params; in that
-            # case no metric was obtained, so the dataset must be left modifiable.
+            # case no metric was obtained, so the evaluation must be left modifiable.
             # Validate pipeline variant names before creation so a typo doesn't freeze.
             _validate_pipeline_variants(resolved, self._src.config)
             metric_instance = METRIC_REGISTRY.create_metric(name, src=self._src, **kwargs)
 
-            # A metric was successfully requested: freeze the dataset so its contents (and the
+            # A metric was successfully requested: freeze the evaluation so its contents (and the
             # cached metric results derived from them) can no longer change underneath us.
             self._src.freeze()
 
@@ -933,18 +945,18 @@ class ExampleMetricCollection(object):
 
     @property
     def _src_collection(self):
-        """The parent Dataset's MetricCollection.
+        """The parent Evaluation's MetricCollection.
 
         Resolved lazily so an Example built standalone (``src=None``) can still be
         constructed; only fails if a parent-dependent example metric is actually requested.
         """
-        dataset = self._src_example.src
-        if dataset is None:
+        evaluation = self._src_example.src
+        if evaluation is None:
             raise ValueError(
-                "Dataset-backed metrics are unavailable for an Example constructed without a "
-                "parent Dataset (src=None). Add the Example to a Dataset to compute metrics."
+                "Evaluation-backed metrics are unavailable for an Example constructed without a "
+                "parent Evaluation (src=None). Add the Example to an Evaluation to compute metrics."
             )
-        return dataset.metrics
+        return evaluation.metrics
 
     def get(self, name: str):
         """Get a metric factory function by name.
@@ -1127,12 +1139,12 @@ class MetricRegistry:
 
         return {**final_pipeline, **final_params}
 
-    def create_metric(self, name: str, *, src: "Dataset", **kwargs) -> "Metric":
+    def create_metric(self, name: str, *, src: "Evaluation", **kwargs) -> "Metric":
         """Create a metric instance with merged defaults and overrides.
 
         Args:
             name: The registered metric name.
-            src: The Dataset the metric is computed for (required).
+            src: The Evaluation the metric is computed for (required).
             **kwargs: Parameters and pipeline overrides. Can include:
                 - standardizer, tokenizer, normalizer (pipeline overrides)
                 - Any metric-specific parameters

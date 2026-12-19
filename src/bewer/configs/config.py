@@ -144,7 +144,7 @@ class BewerConfig:
     skip that stage in any config. User-supplied stages may not use that name.
 
     Configs are mutable until frozen. Freezing happens automatically when a
-    config is registered or handed to a Dataset. Use ``clone()`` to get a
+    config is registered or handed to an Evaluation. Use ``clone()`` to get a
     mutable copy of a frozen config.
     """
 

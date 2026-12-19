@@ -104,10 +104,10 @@ def bootstrap_confidence_interval(
     if main_name is None:
         raise ValueError(f"{type(metric).__name__} has no main metric value; cannot compute a confidence interval.")
 
-    examples = list(metric._src)
+    examples = list(metric._src.examples)
     n = len(examples)
     if n == 0:
-        raise ValueError("Cannot compute a confidence interval on an empty dataset.")
+        raise ValueError("Cannot compute a confidence interval on an empty evaluation.")
 
     _warm_caches(metric)
     point = getattr(metric, main_name)

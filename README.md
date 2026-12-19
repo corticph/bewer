@@ -12,7 +12,7 @@
 
 **⚠️ Important:** Bewer is pre-1.0 and under active development. The API may change. Breaking changes are signalled by a **minor** version bump (e.g. `0.2.x → 0.3.0`); patch releases contain only fixes and backwards-compatible additions. Pin with `bewer~=0.Y.0` (pip) or `^0.Y.0` (Poetry).
 
-**Bewer is an evaluation and analysis framework for automatic speech recognition in Python.** It defines a flexible approach for configuring and customizing speech recognition evaluation. The hierarchical structure, going from the dataset level down to individual tokens, makes it easy to inspect individual examples and understand evaluation results. The built-in preprocessing pipeline and metrics collection are designed to cover all conventional use cases and then some, while still being fully extensible.
+**Bewer is an evaluation and analysis framework for automatic speech recognition in Python.** It defines a flexible approach for configuring and customizing speech recognition evaluation. The hierarchical structure, going from the evaluation level down to individual tokens, makes it easy to inspect individual examples and understand evaluation results. The built-in preprocessing pipeline and metrics collection are designed to cover all conventional use cases and then some, while still being fully extensible.
 
 __Contents__ | [Installation](#installation) | [Quickstart](#quickstart) | [Core Concepts](#core-concepts) | [Metrics Catalog](#metrics-catalog) | [Metric Presets Catalog](#metric-presets-catalog) |
 
@@ -25,20 +25,20 @@ pip install bewer
 ## Quickstart
 
 ```python
-from bewer import Dataset
+from bewer import Evaluation
 
-# Create an evaluation dataset
-dataset = Dataset(config="en")
+# Create an evaluation
+evaluation = Evaluation(config="en")
 
 # Load data
-dataset.load_csv(
+evaluation.load_csv(
     "data.csv",
     ref_col="reference",
     hyp_col="hypothesis",
 )
 
 # Compute a metric
-wer = dataset.metrics.wer()
+wer = evaluation.metrics.wer()
 print(f"{wer.short_name_base}: {wer.value:.2%}")
 ```
 
@@ -50,14 +50,14 @@ WER: 12.34%
 
 ### Hierarchy
 
-In `bewer`, evaluation is centered around the `Dataset` object, which implements a hierarchical structure, from a collection of reference-hypothesis pairs to individual tokens.
+In `bewer`, evaluation is centered around the `Evaluation` object, which implements a hierarchical structure, from a collection of reference-hypothesis pairs to individual tokens.
 
 ```python
-dataset = Dataset(config="en")            # Create a dataset ...
-dataset.add(ref="one two", hyp="want to")   # ... and populate it
+evaluation = Evaluation(config="en")            # Create an evaluation ...
+evaluation.add(ref="one two", hyp="want to")   # ... and populate it
 
 # Climb down the hierarchy:
-for example in dataset:                     # Dataset -> Example
+for example in evaluation.examples:           # Evaluation -> Example
     print(example)
     text = example.ref                      # Example -> Text
     print(text)
@@ -89,10 +89,10 @@ text.tokens.standardized      # list[str]: the tokens after standardization
 text.tokens.normalized        # list[str]: the tokens after normalization
 ```
 
-Pre-defined pipeline components can be found under `dataset.config`.
+Pre-defined pipeline components can be found under `evaluation.config`.
 
 ```python
-print(dataset.config)
+print(evaluation.config)
 ```
 
 ```text
@@ -114,14 +114,14 @@ BewerConfig(
 )
 ```
 
-Each component is named and defined as part of the dataset's configuration. Every config also holds an identity standardizer and normalizer under the reserved name `none`, which skip that stage: `standardizer="none"` keeps the text as submitted, and `normalizer="none"` compares standardized tokens. Tokenization cannot be skipped. User-defined components may not be named `none`.
+Each component is named and defined as part of the evaluation's configuration. Every config also holds an identity standardizer and normalizer under the reserved name `none`, which skip that stage: `standardizer="none"` keeps the text as submitted, and `normalizer="none"` compares standardized tokens. Tokenization cannot be skipped. User-defined components may not be named `none`.
 
-Typically, it is sufficient to just pass a pre-registered language-config name (e.g. `"en"`, `"de"`, `"fr"`) to the `Dataset`, and the configuration is applied automatically.
+Typically, it is sufficient to just pass a pre-registered language-config name (e.g. `"en"`, `"de"`, `"fr"`) to the `Evaluation`, and the configuration is applied automatically.
 
 You can adapt and extend the pipeline as needed. If you're using a pre-registered config, note that configs are frozen upon registration, so you'll need to make a clone before extending it.
 
 ```python
-from bewer import Dataset, get_config
+from bewer import Evaluation, get_config
 from bewer.preprocessing.normalization import Normalizer, Transform
 
 # Start from a registered config, then extend it with a custom normalizer
@@ -132,11 +132,11 @@ def americanize(token):
 config = get_config("en").clone()
 config.add_normalizer(Normalizer("en-us", Transform(americanize)))
 
-dataset = Dataset(config=config)
-dataset.add(ref="the colour code", hyp="the color code")
+evaluation = Evaluation(config=config)
+evaluation.add(ref="the colour code", hyp="the color code")
 
 # Any metric can now run under the new normalizer by name
-wer = dataset.metrics.wer(normalizer="en-us")
+wer = evaluation.metrics.wer(normalizer="en-us")
 print(f"{wer.value:.2%}")
 ```
 
@@ -149,9 +149,9 @@ Any component can be switched with the `set_pipeline` context manager. The Engli
 ```python
 from bewer import set_pipeline
 
-dataset = Dataset(config="en")
-dataset.add(ref="Jane Doe's", hyp="Jane Doe's")
-text = dataset[0].ref
+evaluation = Evaluation(config="en")
+evaluation.add(ref="Jane Doe's", hyp="Jane Doe's")
+text = evaluation.examples[0].ref
 
 print(text.tokens.standardized)
 
@@ -168,10 +168,10 @@ In practice you will rarely need to adjust the pipeline manually. As we will see
 
 ### Metrics
 
-Every metric in `bewer` is registered under one or more names, which makes it accessible from a dataset's metrics collection.
+Every metric in `bewer` is registered under one or more names, which makes it accessible from an evaluation's metrics collection.
 
 ```python
-wer = dataset.metrics.wer()
+wer = evaluation.metrics.wer()
 ```
 
 All metrics accept the preprocessing components `standardizer`, `tokenizer` and `normalizer` as keyword arguments, allowing you to override the defaults they were registered with. Some metrics also accept arguments specific to their computation.
@@ -179,16 +179,16 @@ All metrics accept the preprocessing components `standardizer`, `tokenizer` and 
 ```python
 # Override the pipeline components a metric runs under (see Vocabularies below
 # for how to define a key-term vocabulary):
-ktf = dataset.metrics.key_term_fscore(
+ktf = evaluation.metrics.key_term_fscore(
     tokenizer="key_term",
     vocab="medical",
 )
 
 # Skip token normalization, e.g. for a case-sensitive WER:
-cased_wer = dataset.metrics.wer(normalizer="none")
+cased_wer = evaluation.metrics.wer(normalizer="none")
 ```
 
-Call `dataset.metrics.list_metrics()` to get an overview of available metrics and their parameters or see the [metrics catalog](#metrics-catalog) below.
+Call `evaluation.metrics.list_metrics()` to get an overview of available metrics and their parameters or see the [metrics catalog](#metrics-catalog) below.
 
 You can also register new variants of existing metrics or your own custom metrics.
 
@@ -198,8 +198,8 @@ from bewer.metrics import METRIC_REGISTRY, WER
 # Register a custom metric in the global registry
 METRIC_REGISTRY.register_metric(WER, name="my_wer", tokenizer="key_term")
 
-# Access it from the dataset's metrics collection
-my_wer = dataset.metrics.my_wer()
+# Access it from the evaluation's metrics collection
+my_wer = evaluation.metrics.my_wer()
 ```
 
 Every metric exposes a main value alongside the constituents it was computed from. By convention, the main value is simply `value` for numeric metrics and `alignment` for alignments.
@@ -217,9 +217,9 @@ print(f"{wer.value:.2%} = {wer.num_edits}/{wer.ref_length}")
 Most metrics are defined by aggregating over example-level values. This structure is reflected in `bewer`, which also exposes example-level metrics accessible through the example objects or directly from the metric object itself.
 
 ```python
-wer = dataset.metrics.wer()
+wer = evaluation.metrics.wer()
 
-assert wer[0] is dataset[0].metrics.wer()
+assert wer[0] is evaluation.examples[0].metrics.wer()
 assert wer.num_edits == sum(ex_wer.num_edits for ex_wer in wer)
 ```
 
@@ -229,7 +229,7 @@ When a set of arguments applies across many metrics and the metric itself is a s
 from bewer.metric_presets import ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS
 
 # Key-term recall on orthographically-complex terms (MRI, HbA1c, CT-scan), scored by exact surface form
-recall = dataset.metrics.key_term_recall(**ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS)
+recall = evaluation.metrics.key_term_recall(**ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS)
 ```
 
 #### Vocabularies
@@ -237,20 +237,20 @@ recall = dataset.metrics.key_term_recall(**ORTHOGRAPHICALLY_COMPLEX_TERM_KWARGS)
 Key-term metrics measure performance on a pre-defined subset of terms (medical, financial, acronyms, etc.). To use them, build a [`Vocabulary`](src/bewer/key_term/vocabulary.py) and attach it to a config.
 
 ```python
-from bewer import Dataset, Vocabulary, get_config
+from bewer import Evaluation, Vocabulary, get_config
 
 config = get_config("en").clone()
 vocab = Vocabulary("medical", terms=["diabetes", "blood sugar"])
 config.add_vocabulary(vocab)
 
-dataset = Dataset(config=config)
-dataset.add(
+evaluation = Evaluation(config=config)
+evaluation.add(
     ref="the patient has diabetes and high blood sugar",
     hyp="the patient has diabetis and high blood sugar",
 )
 
 # Compute key-term recall by referencing the vocabulary name
-ktr = dataset.metrics.key_term_recall(vocab="medical")
+ktr = evaluation.metrics.key_term_recall(vocab="medical")
 print(f"{ktr.long_name_base}: {ktr.value:.2%}")
 ```
 
@@ -258,21 +258,21 @@ print(f"{ktr.long_name_base}: {ktr.value:.2%}")
 Key-Term Recall: 50.00%
 ```
 
-You can also load line-separated key terms directly from a file (`files=["terms.txt"]`) or provide a custom extractor function (`Dataset -> Iterable[str]`) to derive key terms from the dataset (`extractors=[extract_fn]`).
+You can also load line-separated key terms directly from a file (`files=["terms.txt"]`) or provide a custom extractor function (`Evaluation -> Iterable[str]`) to derive key terms from the evaluation (`extractors=[extract_fn]`).
 
 #### Alignments
 
-Alignments produce an example-level text-to-text alignment as their primary output, rather than a dataset-level numeric score. An [`Alignment`](src/bewer/alignment/alignment.py) is a sequence of [`Op`](src/bewer/alignment/op.py) objects, each representing a match, substitution, insertion, or deletion between hypothesis and reference. Edit counts are available as supportive values.
+Alignments produce an example-level text-to-text alignment as their primary output, rather than an evaluation-level numeric score. An [`Alignment`](src/bewer/alignment/alignment.py) is a sequence of [`Op`](src/bewer/alignment/op.py) objects, each representing a match, substitution, insertion, or deletion between hypothesis and reference. Edit counts are available as supportive values.
 
 ```python
-dataset = Dataset(config="en")
-dataset.add(
+evaluation = Evaluation(config="en")
+evaluation.add(
     ref="an example with different types of errors",
     hyp="an odd example with diff types errors",
 )
 
 # Access alignments at the example level
-example = dataset[0]
+example = evaluation.examples[0]
 alignment = example.metrics.levenshtein().alignment
 
 # Access pre-computed edit operation counts
@@ -290,8 +290,8 @@ alignment.display()
 Metric values and pipeline attributes are computed lazily. The dependencies between the pipeline stages are tracked to make sure that the full pipeline is considered when deciding which computations are necessary. Once a metric is requested from the metrics collection, it is cached and reused for subsequent requests with matching parameters or by other metrics that depend on it.
 
 ```python
-wer = dataset.metrics.wer() # already uses the "default" normalizer
-assert wer is dataset.metrics.wer(normalizer="default")
+wer = evaluation.metrics.wer() # already uses the "default" normalizer
+assert wer is evaluation.metrics.wer(normalizer="default")
 ```
 
 ## Metrics Catalog

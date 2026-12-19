@@ -1,4 +1,4 @@
-"""Module for generating HTML reports from datasets."""
+"""Module for generating HTML reports from evaluations."""
 
 import re
 import warnings
@@ -12,7 +12,7 @@ from bewer.reporting.html.color_schemes import HTMLAlignmentColors, HTMLBaseColo
 from bewer.reporting.html.labels import HTMLAlignmentLabels
 
 if TYPE_CHECKING:
-    from bewer.core.dataset import Dataset
+    from bewer.core.evaluation import Evaluation
     from bewer.metrics.base import Metric
 
 __all__ = [
@@ -34,7 +34,7 @@ class ReportMetric:
         self.name = name  # metric registry name (e.g. "wer")
         self.label = label  # display label override (default: metric.short_name_base)
         self.format = format  # format spec for the value
-        self.metric_kwargs = metric_kwargs  # optional kwargs to pass when resolving the metric from the dataset
+        self.metric_kwargs = metric_kwargs  # optional kwargs to pass when resolving the metric from the evaluation
 
 
 class ReportAlignment:
@@ -57,7 +57,7 @@ class ReportSummaryItem:
 DEFAULT_REPORT_ALIGNMENT = ReportAlignment("levenshtein")
 
 # Only core, non-domain-specific metrics are included by default. Key-term metrics
-# (e.g. "key_term_recall", "relaxed_key_term_recall") require a dataset-specific ``vocab`` and are opt-in via the
+# (e.g. "key_term_recall", "relaxed_key_term_recall") require a evaluation-specific ``vocab`` and are opt-in via the
 # ``report_metrics`` argument, e.g. ReportMetric("key_term_recall", label="Key-Term Recall", vocab="...").
 DEFAULT_REPORT_METRICS = [
     ReportMetric("wer"),
@@ -80,19 +80,19 @@ def indent_tabs(text: str, width: int = 1) -> str:
 
 
 def _sanitize_css_class(name: str) -> str:
-    """Sanitize a dataset name for use as a CSS class."""
+    """Sanitize a evaluation name for use as a CSS class."""
     return re.sub(r"[^a-zA-Z0-9_-]", "-", name)
 
 
-def _refs_match(datasets: list["Dataset"]) -> bool:
-    """Check if all datasets have identical reference texts."""
-    if len(datasets) <= 1:
+def _refs_match(evaluations: list["Evaluation"]) -> bool:
+    """Check if all evaluations have identical reference texts."""
+    if len(evaluations) <= 1:
         return True
-    first_refs = [ex.ref.raw for ex in datasets[0]]
-    for ds in datasets[1:]:
-        if len(ds) != len(first_refs):
+    first_refs = [ex.ref.raw for ex in evaluations[0].examples]
+    for evaluation in evaluations[1:]:
+        if len(evaluation.examples) != len(first_refs):
             return False
-        for i, ex in enumerate(ds):
+        for i, ex in enumerate(evaluation.examples):
             if ex.ref.raw != first_refs[i]:
                 return False
     return True
@@ -112,32 +112,32 @@ def _kt_match_overrides(alignment_metric: "Metric") -> dict[str, str]:
     }
 
 
-def _resolve_matches(dataset: "Dataset", report_alignment: ReportAlignment) -> list[Any]:
+def _resolve_matches(evaluation: "Evaluation", report_alignment: ReportAlignment) -> list[Any]:
     """Reference-side key term matches per example, for alignment highlighting.
 
-    Collected from the dataset's ``_kt_outcomes`` metric — the primary key-term
-    matcher — so each vocabulary's matcher is built once per dataset and the
-    result is cached on the dataset's metric collection. With no vocabularies
+    Collected from the evaluation's ``_kt_outcomes`` metric — the primary key-term
+    matcher — so each vocabulary's matcher is built once per evaluation and the
+    result is cached on the evaluation's metric collection. With no vocabularies
     configured, all examples get empty matches.
     """
-    vocabularies = list(dataset.config.vocabularies)
+    vocabularies = list(evaluation.config.vocabularies)
     if not vocabularies:
-        return [[] for _ in dataset]
+        return [[] for _ in evaluation.examples]
 
     overrides = None
-    merged: list[list[Any]] = [[] for _ in dataset]
+    merged: list[list[Any]] = [[] for _ in evaluation.examples]
     for vocab_name in vocabularies:
         if overrides is None:
-            alignment_metric = dataset.metrics.get(report_alignment.name)(**report_alignment.metric_kwargs)
+            alignment_metric = evaluation.metrics.get(report_alignment.name)(**report_alignment.metric_kwargs)
             overrides = _kt_match_overrides(alignment_metric)
-        kt_outcomes = dataset.metrics.get("_kt_outcomes")(vocab=vocab_name, **overrides)
-        for ex_idx in range(len(dataset)):
+        kt_outcomes = evaluation.metrics.get("_kt_outcomes")(vocab=vocab_name, **overrides)
+        for ex_idx in range(len(evaluation.examples)):
             merged[ex_idx].extend(kt_outcomes[ex_idx].ref_matches)
     return merged
 
 
 def render_report_html(
-    dataset: Union["Dataset", dict[str, "Dataset"]],
+    evaluation: Union["Evaluation", dict[str, "Evaluation"]],
     template: str = "report_basic",
     title: str | None = None,
     base_color_scheme: type[HTMLBaseColors] = HTMLBaseColors,
@@ -148,10 +148,10 @@ def render_report_html(
     report_alignment: ReportAlignment | None = None,
     metadata: dict[str, str] | None = None,
 ) -> str:
-    """Render an HTML report with alignment visualizations for all examples in a dataset.
+    """Render an HTML report with alignment visualizations for all examples in a evaluation.
 
     Args:
-        dataset: A dataset or a dict of named datasets to compare. When a dict is given,
+        evaluation: A evaluation or a dict of named evaluations to compare. When a dict is given,
             the keys are used as display names and a comparison toggle is added to the
             Options box.
         template: The template name to use (e.g., "report_basic"). Templates are looked up in the bewer.templates
@@ -180,31 +180,31 @@ def render_report_html(
     if metadata is None:
         metadata = {}
 
-    if isinstance(dataset, dict):
-        datasets = dataset
-        multi_dataset = len(datasets) > 1
+    if isinstance(evaluation, dict):
+        evaluations = evaluation
+        multi_evaluation = len(evaluations) > 1
     else:
-        datasets = {"Default": dataset}
-        multi_dataset = False
+        evaluations = {"Default": evaluation}
+        multi_evaluation = False
 
-    dataset_names = list(datasets.keys())
-    dataset_list = [datasets[name] for name in dataset_names]
+    evaluation_names = list(evaluations.keys())
+    evaluation_list = [evaluations[name] for name in evaluation_names]
 
-    refs_match = _refs_match(dataset_list) if multi_dataset else False
-    if multi_dataset and not refs_match:
+    refs_match = _refs_match(evaluation_list) if multi_evaluation else False
+    if multi_evaluation and not refs_match:
         warnings.warn(
-            "Reference texts differ across datasets. Line breaks will not be synchronized across datasets.",
+            "Reference texts differ across evaluations. Line breaks will not be synchronized across evaluations.",
             stacklevel=2,
         )
 
-    n_examples = max(len(ds) for ds in dataset_list) if dataset_list else 0
+    n_examples = max(len(ds.examples) for ds in evaluation_list) if evaluation_list else 0
 
-    if multi_dataset:
+    if multi_evaluation:
         resolved_metrics = []
         for spec in report_metrics:
             values = []
             label = spec.label
-            for ds in dataset_list:
+            for ds in evaluation_list:
                 metric = ds.metrics.get(spec.name)(**spec.metric_kwargs)
                 if label is None:
                     label = metric.short_name_base
@@ -214,13 +214,13 @@ def render_report_html(
         resolved_summary = []
         for spec in report_summary:
             values = []
-            for ds in dataset_list:
+            for ds in evaluation_list:
                 value = getattr(ds.metrics.dataset_summary(), spec.name)
                 values.append(f"{value:{spec.format}}")
             label = spec.label if spec.label is not None else spec.name
             resolved_summary.append({"name": label, "values": values})
     else:
-        ds = dataset_list[0]
+        ds = evaluation_list[0]
         resolved_metrics = []
         for spec in report_metrics:
             metric = ds.metrics.get(spec.name)(**spec.metric_kwargs)
@@ -233,33 +233,35 @@ def render_report_html(
             label = spec.label if spec.label is not None else spec.name
             resolved_summary.append({"name": label, "value": f"{value:{spec.format}}"})
 
-    if multi_dataset:
+    if multi_evaluation:
         resolved_alignments = []
         for ex_idx in range(n_examples):
             ex_alignments = []
-            for ds in dataset_list:
-                if ex_idx < len(ds):
+            for ds in evaluation_list:
+                if ex_idx < len(ds.examples):
                     alignment = (
-                        ds[ex_idx].metrics.get(report_alignment.name)(**report_alignment.metric_kwargs).alignment
+                        ds.examples[ex_idx]
+                        .metrics.get(report_alignment.name)(**report_alignment.metric_kwargs)
+                        .alignment
                     )
                     ex_alignments.append(alignment)
                 else:
                     ex_alignments.append(None)
             resolved_alignments.append(ex_alignments)
-        # Key term matches per dataset (one matcher build per vocabulary per dataset),
-        # then transposed to mirror ex_alignments: datasets without the example get None.
-        ds_matches = [_resolve_matches(ds, report_alignment) for ds in dataset_list]
+        # Key term matches per evaluation (one matcher build per vocabulary per evaluation),
+        # then transposed to mirror ex_alignments: evaluations without the example get None.
+        ds_matches = [_resolve_matches(ds, report_alignment) for ds in evaluation_list]
         resolved_kt = [
             [
-                None if ex_idx >= len(dataset_list[ds_idx]) else ds_matches[ds_idx][ex_idx]
-                for ds_idx in range(len(dataset_list))
+                None if ex_idx >= len(evaluation_list[ds_idx].examples) else ds_matches[ds_idx][ex_idx]
+                for ds_idx in range(len(evaluation_list))
             ]
             for ex_idx in range(n_examples)
         ]
     else:
-        ds = dataset_list[0]
+        ds = evaluation_list[0]
         resolved_alignments = []
-        for example in ds:
+        for example in ds.examples:
             alignment = example.metrics.get(report_alignment.name)(**report_alignment.metric_kwargs).alignment
             resolved_alignments.append(alignment)
         resolved_kt = _resolve_matches(ds, report_alignment)
@@ -269,11 +271,11 @@ def render_report_html(
     jinja_template = env.get_template(f"{template}.html.j2")
 
     html = jinja_template.render(
-        dataset=dataset_list[0],
-        datasets=datasets,
-        dataset_names=dataset_names,
-        dataset_css_names=[str(i) for i in range(len(dataset_names))],
-        multi_dataset=multi_dataset,
+        evaluation=evaluation_list[0],
+        evaluations=evaluations,
+        evaluation_names=evaluation_names,
+        evaluation_css_names=[str(i) for i in range(len(evaluation_names))],
+        multi_evaluation=multi_evaluation,
         refs_match=refs_match,
         n_examples=n_examples,
         title=title,
@@ -292,7 +294,7 @@ def render_report_html(
 
 
 def generate_report(
-    dataset: Union["Dataset", dict[str, "Dataset"]],
+    evaluation: Union["Evaluation", dict[str, "Evaluation"]],
     path: str | Path | None = None,
     allow_overwrite: bool = False,
     template: str = "report_basic",
@@ -308,7 +310,7 @@ def generate_report(
     """Generate an HTML report with alignment visualizations for all examples.
 
     Args:
-        dataset: A dataset or a dict of named datasets to compare. When a dict is given,
+        evaluation: A evaluation or a dict of named evaluations to compare. When a dict is given,
             the keys are used as display names and a comparison toggle is added to the
             Options box.
         path: If provided, write the HTML to this file.
@@ -331,7 +333,7 @@ def generate_report(
         The rendered HTML report string.
     """
     html = render_report_html(
-        dataset,
+        evaluation,
         template=template,
         title=title,
         base_color_scheme=base_color_scheme,

@@ -83,7 +83,7 @@ class RelaxedKeyTermRecall(Metric):
         """Get the number of key terms classified as TP across all hypothesis texts."""
         return sum(
             sum(1 for ts in self._rkt_outcomes[ex.index].term_outcomes if _is_tp(ts, self.params.threshold))
-            for ex in self._src
+            for ex in self._src.examples
         )
 
     @metric_property(type=MetricPropertyType.VALUE)

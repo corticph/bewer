@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from bewer import Dataset, Vocabulary, get_config
+from bewer import Evaluation, Vocabulary, get_config
 from bewer.metrics.confidence import (
     ConfidenceInterval,
     _percentile,
@@ -13,31 +13,31 @@ from bewer.metrics.confidence import (
 
 
 @pytest.fixture
-def dataset_with_more_variation():
-    """A 20-example dataset mixing perfect and erroneous transcriptions, used
+def evaluation_with_more_variation():
+    """A 20-example evaluation mixing perfect and erroneous transcriptions, used
     to give the bootstrap distribution non-degenerate variance.
     """
-    dataset = Dataset()
+    evaluation = Evaluation()
     for i in range(10):
-        dataset.add(f"the quick brown fox number {i}", f"the quick brown fox number {i}")
+        evaluation.add(f"the quick brown fox number {i}", f"the quick brown fox number {i}")
     for i in range(10):
-        dataset.add(f"hello world example {i}", f"goodbye earth example {i}")
-    return dataset
+        evaluation.add(f"hello world example {i}", f"goodbye earth example {i}")
+    return evaluation
 
 
 @pytest.fixture
-def dataset_with_key_terms():
-    """Dataset with a global key term vocabulary, mixing TPs and FNs across
+def evaluation_with_key_terms():
+    """Evaluation with a global key term vocabulary, mixing TPs and FNs across
     examples so KT-family metrics produce non-trivial bootstrap distributions.
     """
     config = get_config("base").clone().add_vocabulary(Vocabulary(name="animals", terms=["fox", "rabbit"]))
-    dataset = Dataset(config=config)
-    dataset.add(ref="the fox jumps", hyp="the fox jumps")
-    dataset.add(ref="the fox runs", hyp="the dog runs")
-    dataset.add(ref="a rabbit hops", hyp="a rabbit hops")
-    dataset.add(ref="the rabbit eats", hyp="the cat eats")
-    dataset.add(ref="fox and rabbit", hyp="fox and hamster")
-    return dataset
+    evaluation = Evaluation(config=config)
+    evaluation.add(ref="the fox jumps", hyp="the fox jumps")
+    evaluation.add(ref="the fox runs", hyp="the dog runs")
+    evaluation.add(ref="a rabbit hops", hyp="a rabbit hops")
+    evaluation.add(ref="the rabbit eats", hyp="the cat eats")
+    evaluation.add(ref="fox and rabbit", hyp="fox and hamster")
+    return evaluation
 
 
 class TestConfidenceIntervalDataclass:
@@ -98,54 +98,54 @@ class TestPercentileHelper:
 
 
 class TestBasics:
-    def test_returns_confidence_interval(self, sample_dataset):
-        ci = sample_dataset.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
+    def test_returns_confidence_interval(self, sample_evaluation):
+        ci = sample_evaluation.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
         assert isinstance(ci, ConfidenceInterval)
 
-    def test_unpacks_as_tuple(self, sample_dataset):
-        low, high = sample_dataset.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
+    def test_unpacks_as_tuple(self, sample_evaluation):
+        low, high = sample_evaluation.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
         assert low <= high
 
-    def test_point_is_inside_interval(self, dataset_with_more_variation):
-        wer = dataset_with_more_variation.metrics.wer()
+    def test_point_is_inside_interval(self, evaluation_with_more_variation):
+        wer = evaluation_with_more_variation.metrics.wer()
         ci = wer.compute_confidence_interval(seed=0, n_resamples=500)
         assert ci.low <= ci.point <= ci.high
 
-    def test_point_matches_metric_property(self, dataset_with_more_variation):
-        wer = dataset_with_more_variation.metrics.wer()
+    def test_point_matches_metric_property(self, evaluation_with_more_variation):
+        wer = evaluation_with_more_variation.metrics.wer()
         ci = wer.compute_confidence_interval(seed=0, n_resamples=200)
         assert ci.point == wer.value
 
-    def test_default_level(self, sample_dataset):
-        ci = sample_dataset.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
+    def test_default_level(self, sample_evaluation):
+        ci = sample_evaluation.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
         assert ci.level == 0.95
 
-    def test_default_method_is_bootstrap(self, sample_dataset):
-        ci = sample_dataset.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
+    def test_default_method_is_bootstrap(self, sample_evaluation):
+        ci = sample_evaluation.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
         assert ci.method == "bootstrap"
 
-    def test_n_resamples_recorded(self, sample_dataset):
-        ci = sample_dataset.metrics.wer().compute_confidence_interval(seed=0, n_resamples=137)
+    def test_n_resamples_recorded(self, sample_evaluation):
+        ci = sample_evaluation.metrics.wer().compute_confidence_interval(seed=0, n_resamples=137)
         assert ci.n_resamples == 137
 
-    def test_seed_recorded(self, sample_dataset):
-        ci = sample_dataset.metrics.wer().compute_confidence_interval(seed=42, n_resamples=200)
+    def test_seed_recorded(self, sample_evaluation):
+        ci = sample_evaluation.metrics.wer().compute_confidence_interval(seed=42, n_resamples=200)
         assert ci.seed == 42
 
 
 class TestDeterminism:
-    def test_same_seed_same_result(self, dataset_with_more_variation):
-        m = dataset_with_more_variation.metrics.wer()
+    def test_same_seed_same_result(self, evaluation_with_more_variation):
+        m = evaluation_with_more_variation.metrics.wer()
         a = m.compute_confidence_interval(seed=7, n_resamples=300)
         b = m.compute_confidence_interval(seed=7, n_resamples=300)
         assert a.low == b.low
         assert a.high == b.high
 
-    def test_different_seeds_produce_varied_results(self, dataset_with_more_variation):
+    def test_different_seeds_produce_varied_results(self, evaluation_with_more_variation):
         # The bootstrap should be sensitive to the seed: across several seeds,
         # we expect at least two distinct CIs (a single shared CI across all
         # seeds would indicate the RNG is being ignored).
-        m = dataset_with_more_variation.metrics.wer()
+        m = evaluation_with_more_variation.metrics.wer()
         results = {
             (
                 m.compute_confidence_interval(seed=s, n_resamples=300).low,
@@ -155,134 +155,134 @@ class TestDeterminism:
         }
         assert len(results) > 1
 
-    def test_seed_none_does_not_crash(self, sample_dataset):
-        ci = sample_dataset.metrics.wer().compute_confidence_interval(n_resamples=50)
+    def test_seed_none_does_not_crash(self, sample_evaluation):
+        ci = sample_evaluation.metrics.wer().compute_confidence_interval(n_resamples=50)
         assert ci.seed is None
 
 
 class TestLevelMonotonicity:
-    def test_higher_level_wider_interval(self, dataset_with_more_variation):
-        m = dataset_with_more_variation.metrics.wer()
+    def test_higher_level_wider_interval(self, evaluation_with_more_variation):
+        m = evaluation_with_more_variation.metrics.wer()
         ci_50 = m.compute_confidence_interval(level=0.50, seed=0, n_resamples=500)
         ci_95 = m.compute_confidence_interval(level=0.95, seed=0, n_resamples=500)
         assert ci_95.width >= ci_50.width
 
 
 class TestParameterValidation:
-    def test_level_zero_raises(self, sample_dataset):
+    def test_level_zero_raises(self, sample_evaluation):
         with pytest.raises(ValueError, match="level"):
-            sample_dataset.metrics.wer().compute_confidence_interval(level=0.0, n_resamples=10)
+            sample_evaluation.metrics.wer().compute_confidence_interval(level=0.0, n_resamples=10)
 
-    def test_level_one_raises(self, sample_dataset):
+    def test_level_one_raises(self, sample_evaluation):
         with pytest.raises(ValueError, match="level"):
-            sample_dataset.metrics.wer().compute_confidence_interval(level=1.0, n_resamples=10)
+            sample_evaluation.metrics.wer().compute_confidence_interval(level=1.0, n_resamples=10)
 
-    def test_level_above_one_raises(self, sample_dataset):
+    def test_level_above_one_raises(self, sample_evaluation):
         with pytest.raises(ValueError, match="level"):
-            sample_dataset.metrics.wer().compute_confidence_interval(level=1.5, n_resamples=10)
+            sample_evaluation.metrics.wer().compute_confidence_interval(level=1.5, n_resamples=10)
 
-    def test_level_negative_raises(self, sample_dataset):
+    def test_level_negative_raises(self, sample_evaluation):
         with pytest.raises(ValueError, match="level"):
-            sample_dataset.metrics.wer().compute_confidence_interval(level=-0.1, n_resamples=10)
+            sample_evaluation.metrics.wer().compute_confidence_interval(level=-0.1, n_resamples=10)
 
-    def test_n_resamples_zero_raises(self, sample_dataset):
+    def test_n_resamples_zero_raises(self, sample_evaluation):
         with pytest.raises(ValueError, match="n_resamples"):
-            sample_dataset.metrics.wer().compute_confidence_interval(n_resamples=0)
+            sample_evaluation.metrics.wer().compute_confidence_interval(n_resamples=0)
 
-    def test_n_resamples_negative_raises(self, sample_dataset):
+    def test_n_resamples_negative_raises(self, sample_evaluation):
         with pytest.raises(ValueError, match="n_resamples"):
-            sample_dataset.metrics.wer().compute_confidence_interval(n_resamples=-1)
+            sample_evaluation.metrics.wer().compute_confidence_interval(n_resamples=-1)
 
-    def test_unknown_method_raises(self, sample_dataset):
+    def test_unknown_method_raises(self, sample_evaluation):
         with pytest.raises(NotImplementedError, match="bagel"):
-            sample_dataset.metrics.wer().compute_confidence_interval(method="bagel")
+            sample_evaluation.metrics.wer().compute_confidence_interval(method="bagel")
 
 
 class TestEdgeCases:
-    def test_empty_dataset_raises(self, empty_dataset):
+    def test_empty_evaluation_raises(self, empty_evaluation):
         with pytest.raises(ValueError, match="empty"):
-            empty_dataset.metrics.wer().compute_confidence_interval(seed=0, n_resamples=10)
+            empty_evaluation.metrics.wer().compute_confidence_interval(seed=0, n_resamples=10)
 
     def test_single_example_returns_degenerate_interval(self):
-        dataset = Dataset()
-        dataset.add("hello world", "hello earth")
-        ci = dataset.metrics.wer().compute_confidence_interval(seed=0, n_resamples=10)
+        evaluation = Evaluation()
+        evaluation.add("hello world", "hello earth")
+        ci = evaluation.metrics.wer().compute_confidence_interval(seed=0, n_resamples=10)
         assert ci.low == ci.high == ci.point
 
-    def test_perfect_match_dataset_zero_interval(self, dataset_perfect_match):
-        ci = dataset_perfect_match.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
+    def test_perfect_match_evaluation_zero_interval(self, evaluation_perfect_match):
+        ci = evaluation_perfect_match.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
         assert ci.low == 0.0
         assert ci.high == 0.0
         assert ci.point == 0.0
 
 
 class TestMetricsWithoutMainValueRaise:
-    """Dataset-level metrics with no @metric_property(type="main") cannot have a CI."""
+    """Evaluation-level metrics with no @metric_property(type="main") cannot have a CI."""
 
-    def test_error_align_raises(self, sample_dataset):
+    def test_error_align_raises(self, sample_evaluation):
         with pytest.raises(ValueError, match="no main metric value"):
-            sample_dataset.metrics.error_align().compute_confidence_interval(seed=0, n_resamples=10)
+            sample_evaluation.metrics.error_align().compute_confidence_interval(seed=0, n_resamples=10)
 
-    def test_levenshtein_raises(self, sample_dataset):
+    def test_levenshtein_raises(self, sample_evaluation):
         with pytest.raises(ValueError, match="no main metric value"):
-            sample_dataset.metrics.levenshtein().compute_confidence_interval(seed=0, n_resamples=10)
+            sample_evaluation.metrics.levenshtein().compute_confidence_interval(seed=0, n_resamples=10)
 
-    def test_summary_raises(self, sample_dataset):
+    def test_summary_raises(self, sample_evaluation):
         with pytest.raises(ValueError, match="no main metric value"):
-            sample_dataset.metrics.dataset_summary().compute_confidence_interval(seed=0, n_resamples=10)
+            sample_evaluation.metrics.dataset_summary().compute_confidence_interval(seed=0, n_resamples=10)
 
 
 class TestAcrossMetricFamilies:
-    def test_wer(self, dataset_with_more_variation):
-        ci = dataset_with_more_variation.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
+    def test_wer(self, evaluation_with_more_variation):
+        ci = evaluation_with_more_variation.metrics.wer().compute_confidence_interval(seed=0, n_resamples=200)
         assert ci.low <= ci.point <= ci.high
 
-    def test_cer(self, dataset_with_more_variation):
-        ci = dataset_with_more_variation.metrics.cer().compute_confidence_interval(seed=0, n_resamples=200)
+    def test_cer(self, evaluation_with_more_variation):
+        ci = evaluation_with_more_variation.metrics.cer().compute_confidence_interval(seed=0, n_resamples=200)
         assert ci.low <= ci.point <= ci.high
 
 
 class TestKeyTermMetricsWithDependencies:
     """KT-family metrics depend on _kt_outcomes; bootstrap must shadow the dep."""
 
-    def test_ktf(self, dataset_with_key_terms):
-        ci = dataset_with_key_terms.metrics.key_term_fscore(vocab="animals").compute_confidence_interval(
+    def test_ktf(self, evaluation_with_key_terms):
+        ci = evaluation_with_key_terms.metrics.key_term_fscore(vocab="animals").compute_confidence_interval(
             seed=0,
             n_resamples=200,
         )
         assert ci.low <= ci.point <= ci.high
 
-    def test_ktp(self, dataset_with_key_terms):
-        ci = dataset_with_key_terms.metrics.key_term_precision(vocab="animals").compute_confidence_interval(
+    def test_ktp(self, evaluation_with_key_terms):
+        ci = evaluation_with_key_terms.metrics.key_term_precision(vocab="animals").compute_confidence_interval(
             seed=0,
             n_resamples=200,
         )
         assert ci.low <= ci.point <= ci.high
 
-    def test_ktr(self, dataset_with_key_terms):
-        ci = dataset_with_key_terms.metrics.key_term_recall(vocab="animals").compute_confidence_interval(
+    def test_ktr(self, evaluation_with_key_terms):
+        ci = evaluation_with_key_terms.metrics.key_term_recall(vocab="animals").compute_confidence_interval(
             seed=0,
             n_resamples=200,
         )
         assert ci.low <= ci.point <= ci.high
 
-    def test_kter(self, dataset_with_key_terms):
-        ci = dataset_with_key_terms.metrics.key_term_error_rate(vocab="animals").compute_confidence_interval(
+    def test_kter(self, evaluation_with_key_terms):
+        ci = evaluation_with_key_terms.metrics.key_term_error_rate(vocab="animals").compute_confidence_interval(
             seed=0,
             n_resamples=200,
         )
         assert ci.low <= ci.point <= ci.high
 
-    def test_ktcer(self, dataset_with_key_terms):
-        ci = dataset_with_key_terms.metrics.key_term_cer(vocab="animals").compute_confidence_interval(
+    def test_ktcer(self, evaluation_with_key_terms):
+        ci = evaluation_with_key_terms.metrics.key_term_cer(vocab="animals").compute_confidence_interval(
             seed=0,
             n_resamples=200,
         )
         assert ci.low <= ci.point <= ci.high
 
-    def test_dependency_metric_not_mutated_by_bootstrap(self, dataset_with_key_terms):
+    def test_dependency_metric_not_mutated_by_bootstrap(self, evaluation_with_key_terms):
         """Recomputing CI must not corrupt the dependency's _src or cached value."""
-        key_term_fscore = dataset_with_key_terms.metrics.key_term_fscore(vocab="animals")
+        key_term_fscore = evaluation_with_key_terms.metrics.key_term_fscore(vocab="animals")
         kt_outcomes_before = key_term_fscore._kt_outcomes
         src_before = kt_outcomes_before._src
         num_tp_before = kt_outcomes_before.num_tp
@@ -300,13 +300,13 @@ class TestAggregationCorrectness:
     """
 
     def test_bootstrap_reproduces_manual_resample_for_wer(self):
-        # Toy dataset: 3 examples with known per-example (num_edits, ref_length).
-        dataset = Dataset()
-        dataset.add("a b c", "a b c")  # 0 edits, 3 ref
-        dataset.add("d e", "x y")  # 2 edits, 2 ref
-        dataset.add("f", "f")  # 0 edits, 1 ref
+        # Toy evaluation: 3 examples with known per-example (num_edits, ref_length).
+        evaluation = Evaluation()
+        evaluation.add("a b c", "a b c")  # 0 edits, 3 ref
+        evaluation.add("d e", "x y")  # 2 edits, 2 ref
+        evaluation.add("f", "f")  # 0 edits, 1 ref
 
-        wer = dataset.metrics.wer()
+        wer = evaluation.metrics.wer()
         n_resamples = 50
         seed = 123
 

@@ -98,10 +98,10 @@ class TestPipelineCachedPropertyIntegration:
         assert std_default != std_upper
         assert std_upper == "HELLO WORLD"
 
-    def test_cache_is_per_instance(self, sample_dataset):
+    def test_cache_is_per_instance(self, sample_evaluation):
         """Each Text instance has its own cache dict."""
-        text_a = sample_dataset[0].ref
-        text_b = sample_dataset[1].ref
+        text_a = sample_evaluation.examples[0].ref
+        text_b = sample_evaluation.examples[1].ref
         _ = text_a.standardized
         _ = text_b.standardized
         assert text_a._cache_standardized is not text_b._cache_standardized
@@ -112,17 +112,17 @@ class TestPipelineCachedPropertyIntegration:
         with pytest.raises(ValueError, match="No standardizers found"):
             _ = text.standardized
 
-    def test_raises_when_pipeline_name_not_found(self, sample_dataset):
+    def test_raises_when_pipeline_name_not_found(self, sample_evaluation):
         """Raises ValueError when the context var names a missing pipeline entry."""
-        text = sample_dataset[0].ref
+        text = sample_evaluation.examples[0].ref
 
         with set_pipeline(standardizer="nonexistent"):
             with pytest.raises(ValueError, match="'nonexistent' not found"):
                 _ = text.standardized
 
-    def test_token_normalized_uses_normalizer_stage(self, sample_dataset):
+    def test_token_normalized_uses_normalizer_stage(self, sample_evaluation):
         """Token.normalized goes through the normalizer pipeline stage."""
-        text = sample_dataset[0].ref
+        text = sample_evaluation.examples[0].ref
         token = text.tokens[0]  # "hello"
         normalized = token.normalized
         assert isinstance(normalized, str)
@@ -148,15 +148,15 @@ class TestPipelineCachedPropertyIntegration:
         assert norm_default != norm_shout
         assert norm_shout == "HELLO!"
 
-    def test_tokens_cache_key_includes_standardizer_and_tokenizer(self, sample_dataset):
+    def test_tokens_cache_key_includes_standardizer_and_tokenizer(self, sample_evaluation):
         """The tokens cache key is a tuple of (standardizer, tokenizer) names."""
-        text = sample_dataset[0].ref
+        text = sample_evaluation.examples[0].ref
         _ = text.tokens
         # Default pipeline names
         assert ("default", "default") in text._cache_tokens
 
-    def test_standardized_cache_key_is_single_value(self, sample_dataset):
+    def test_standardized_cache_key_is_single_value(self, sample_evaluation):
         """The standardized cache key is a single string (not a tuple)."""
-        text = sample_dataset[0].ref
+        text = sample_evaluation.examples[0].ref
         _ = text.standardized
         assert "default" in text._cache_standardized

@@ -12,7 +12,7 @@ class KeyTermParams(MetricParams):
     """Base class for key-term metric parameter dataclasses.
 
     Subclass this with @dataclass to define key-term metric parameters.
-    Provides the common ``vocab`` field and validates that the vocabulary exists on the dataset.
+    Provides the common ``vocab`` field and validates that the vocabulary exists on the evaluation.
 
     Attributes:
         vocab: The vocabulary name to use for key term identification.
@@ -21,9 +21,9 @@ class KeyTermParams(MetricParams):
     vocab: str
 
     def validate(self) -> None:
-        """Validate that the vocabulary exists on the dataset."""
-        if self.vocab not in self.metric.dataset.config.vocabularies:
-            raise ValueError(f"Vocabulary '{self.vocab}' not found in dataset config vocabularies.")
+        """Validate that the vocabulary exists on the evaluation."""
+        if self.vocab not in self.metric.evaluation.config.vocabularies:
+            raise ValueError(f"Vocabulary '{self.vocab}' not found in evaluation config vocabularies.")
 
 
 @dataclass
