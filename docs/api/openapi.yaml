@@ -48,7 +48,8 @@ info:
     `Deprecation` and `Sunset` response headers before removal. While
     `info.version` is 0.x, the contract may still change within `/v1`.
 servers:
-  - url: /v1
+  - url: http://localhost:8000/v1
+    description: Local development server. No deployed host exists yet.
 
 # Stateless, unauthenticated compute API. No data is persisted server-side,
 # and request bodies (which may contain patient data) are never logged.

@@ -4,7 +4,15 @@ The OpenAPI 3.1 spec lives in `openapi.yaml`; request/response examples with rea
 
 ## Contract at a glance
 
-Discovery: `GET /configs` and `GET /configs/{config_name}` (stage names and built-in vocabularies), `GET /metrics` and `GET /metrics/{metric_type}` (metric-type catalog resolved against `?config=`; each entry carries a JSON Schema for its `params`). Compute: `POST /evaluations`.
+Base URL: `http://localhost:8000/v1` (local development server; no deployed host exists yet). All paths are relative to it.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/v1/configs` | List config presets. |
+| GET | `/v1/configs/{config_name}` | Get one config: stage names and built-in vocabularies. |
+| GET | `/v1/metrics` | List metric types, resolved against `?config=`. Each entry carries a JSON Schema for its `params`. |
+| GET | `/v1/metrics/{metric_type}` | Get one metric type, resolved against `?config=`. |
+| POST | `/v1/evaluations` | Compute metrics for a set of examples. |
 
 Request: `config` (registry preset), `examples` (ref/hyp pairs; `example_id` on all or none), `metrics` (each: `metric_id` optional client id, `type`, `params` — the flattened pipeline stages, `alignment`, `confidence_interval`, and type-specific parameters all under `params`; unknown fields rejected), `vocabularies` (inline `terms`, or `vocabulary_ids` referencing the external vocabularies service).
 
@@ -30,7 +38,12 @@ Run after every spec edit:
 npx @redocly/cli lint docs/api/openapi.yaml
 ```
 
-A clean run ends with `Woohoo! Your API description is valid.` The spec currently carries **1 known warning**: `operation-4xx-response` on `GET /configs` — a static listing with no client-controlled input, so no 4xx is honestly reachable. We waive it rather than document a fabricated error. Any *new* warning or error should be fixed or consciously waived before committing.
+A clean run ends with `Woohoo! Your API description is valid.` The spec currently carries **2 known warnings**, both waived:
+
+- `operation-4xx-response` on `GET /configs`: a static listing with no client-controlled input, so no 4xx is honestly reachable. We waive it rather than document a fabricated error.
+- `no-server-example.com` on `servers`: the `localhost` URL is intentional. It is the local development server until a deployed host exists.
+
+Any *new* warning or error should be fixed or consciously waived before committing.
 
 ## Verify the examples
 
